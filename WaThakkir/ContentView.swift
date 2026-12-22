@@ -10,11 +10,10 @@ import SwiftUI
 struct ContentView: View {
     var body: some View {
         VStack {
-            Color(.fajrTop)
+            SkyPalette.maghrib.top
                 .ignoresSafeArea()
-            Text("Hello, world!")
+        
         }
-        .padding()
     }
 }
 
