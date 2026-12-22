@@ -9,13 +9,10 @@ import SwiftUI
 
 struct ContentView: View {
     var body: some View {
-        VStack {
-            SkyPalette.maghrib.top
-                .ignoresSafeArea()
-        
+
         }
     }
-}
+
 
 #Preview {
     ContentView()
