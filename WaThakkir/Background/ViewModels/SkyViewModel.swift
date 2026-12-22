@@ -1,21 +1,31 @@
 import SwiftUI
 
 struct SkyViewModel {
-    // أوقات الصلاة بالدقائق من نص الليل (مثال: الرياض)
-    let times: [(minute: Double, palette: SkyPalette)] = [
-        (315,  .fajr),     // 5:15
-        (716,  .dhuhr),    // 11:56
-        (900,  .asr),      // 3:00
-        (1037, .maghrib),  // 5:17
-        (1127, .isha)      // 6:47
-    ]
+    let times: [(minute: Double, palette: SkyPalette)]
+    let sunrise: Double
+    let sunset: Double
+    let blendPortion: Double = 0.6
+    
+    init(fajr: Double, sunrise: Double, dhuhr: Double,
+         asr: Double, maghrib: Double, isha: Double) {
+        self.times = [
+            (fajr, .fajr), (dhuhr, .dhuhr), (asr, .asr),
+            (maghrib, .maghrib), (isha, .isha)
+        ]
+        self.sunrise = sunrise
+        self.sunset = maghrib
+    }
+    
+    static let sample = SkyViewModel(fajr: 315, sunrise: 396, dhuhr: 716,
+                                     asr: 900, maghrib: 1037, isha: 1127)
 
-    let blendPortion: Double = 0.6   // آخر ٦٠٪ من الفترة يتحول فيها اللون
+    
+    static func minute(of date: Date) -> Double {
+        let c = Calendar.current.dateComponents([.hour, .minute], from: date)
+        return Double(c.hour! * 60 + c.minute!)
+    }
 
-    let sunrise: Double = 396    // 6:36 الشروق
-    let sunset:  Double = 1037   // 5:17 المغرب
-
-    // MARK: - لون السماء
+    // MARK: لون السماء
     func palette(atMinute minute: Double) -> SkyPalette {
         for i in times.indices {
             let current = times[i]
@@ -23,7 +33,7 @@ struct SkyViewModel {
 
             let start = current.minute
             var end = next.minute
-            if end <= start { end += 1440 }   // من العشاء لفجر بكرة
+            if end <= start { end += 1440 }
 
             var m = minute
             if m < start { m += 1440 }
@@ -31,18 +41,17 @@ struct SkyViewModel {
             if m >= start && m < end {
                 let length = end - start
                 let blendStart = end - length * blendPortion
-                if m < blendStart { return current.palette }   // ثابت
+                if m < blendStart { return current.palette }
 
-                let raw = (m - blendStart) / (end - blendStart) // 0 ← 1
-                let t = raw * raw * (3 - 2 * raw)               // smoothstep
+                let raw = (m - blendStart) / (end - blendStart)
+                let t = raw * raw * (3 - 2 * raw)
                 return current.palette.mixed(with: next.palette, by: t)
             }
         }
         return times[0].palette
     }
 
-    // MARK: - مكان الشمس
-    // 0 = شروق (يسار) ← 1 = غروب (يمين)، nil = ليل
+    // MARK: مكان الشمس
     func sunProgress(atMinute minute: Double) -> Double? {
         guard minute >= sunrise, minute <= sunset else { return nil }
         return (minute - sunrise) / (sunset - sunrise)
