@@ -33,21 +33,4 @@ enum Prayer: Int, CaseIterable, Codable, Identifiable {
         case .isha:    String(localized: "العشاء")
         }
     }
-
-    // MARK: - Temporary (delete with FakeLiveDetector)
-
-    // TODO: [Model] Delete this section when the real model replaces FakeLiveDetector.
-
-    /// Number of rakaat. Only used to estimate `typicalDuration` below.
-    var rakaat: Int {
-        switch self {
-        case .fajr:                2
-        case .maghrib:             3
-        case .dhuhr, .asr, .isha:  4
-        }
-    }
-
-    /// Rough prayer length, used only by `FakeLiveDetector` until the real model is ready.
-    /// 100 seconds per rakah is an estimate, not a measured value.
-    var typicalDuration: TimeInterval { TimeInterval(rakaat) * 100 }
 }

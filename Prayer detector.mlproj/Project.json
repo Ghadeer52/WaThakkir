@@ -1,0 +1,29 @@
+{
+  "activityEntities" : [
+    "projectCreated",
+    [
+      {
+        "createdDate" : "2026-12-23T13:03:02Z",
+        "event" : "projectCreated",
+        "id" : "84162720-FF6E-4A0F-8CE6-89C196B7B264",
+        "subtitle" : "Prayer detector",
+        "title" : "Project Created"
+      }
+    ]
+  ],
+  "authorName" : "Ghadeer",
+  "createdDate" : "2026-12-23T13:03:02Z",
+  "description" : "Detects whether the wearer is praying (salat) from Apple Watch wrist motion. Input: 100 samples at 20 Hz (5 seconds) of CMDeviceMotion: totalAcc X/Y/Z (gravity + userAcceleration, g), userAcc X/Y/Z (g), rotationRate X/Y/Z (rad/s). Output: Praying or NotPraying. The app decides that a prayer happened when most windows in the last 2 minutes say Praying.\n",
+  "id" : "8AEDC526-362E-470B-9B96-2BD3392AA3D6",
+  "license" : "For the WaThakkir academic project only, not for commercial use. Trained on HAR-P (Vurgun & Kiran, 2024, Neural Computing and Applications, doi:10.1007/s00521-024-10195-1, shared by the authors), WISDM (UCI Machine Learning Repository) and the team's own Apple Watch recordings.",
+  "location" : "",
+  "modifiedDate" : "2026-12-27T10:58:32Z",
+  "projectName" : "Prayer detector",
+  "settingsEntity" : {
+    "snapshotOnExtendTraining" : true,
+    "snapshotOnResumeTraining" : false
+  },
+  "taskType" : "activityClassifier",
+  "title" : "Activity Classification",
+  "version" : "1.1"
+}

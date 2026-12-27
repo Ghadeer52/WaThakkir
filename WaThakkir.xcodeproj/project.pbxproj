@@ -67,6 +67,7 @@
 		6BF7F42B30D7FA9900F9052A /* WaThakkir Watch App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "WaThakkir Watch App.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		6BF7F43A30D7FA9A00F9052A /* WaThakkir Watch AppTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "WaThakkir Watch AppTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		6BF7F44430D7FA9A00F9052A /* WaThakkir Watch AppUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "WaThakkir Watch AppUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
+		6BF7F56730E136CE00F9052A /* WaThakkir-Watch-App-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "WaThakkir-Watch-App-Info.plist"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -139,6 +140,7 @@
 		000000000000000000000001 = {
 			isa = PBXGroup;
 			children = (
+				6BF7F56730E136CE00F9052A /* WaThakkir-Watch-App-Info.plist */,
 				6BF7F40C30D7FA9700F9052A /* WaThakkir */,
 				6BF7F41A30D7FA9900F9052A /* WaThakkirTests */,
 				6BF7F42430D7FA9900F9052A /* WaThakkirUITests */,
@@ -584,7 +586,9 @@
 				DEVELOPMENT_TEAM = V7Z2C9VXRN;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "WaThakkir-Watch-App-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = WaThakkir;
+				INFOPLIST_KEY_NSMotionUsageDescription = "WaThakkir uses motion to notice when you have prayed.";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = Ghadeer.WaThakkir;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -616,7 +620,9 @@
 				DEVELOPMENT_TEAM = V7Z2C9VXRN;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "WaThakkir-Watch-App-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = WaThakkir;
+				INFOPLIST_KEY_NSMotionUsageDescription = "WaThakkir uses motion to notice when you have prayed.";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = Ghadeer.WaThakkir;
 				LD_RUNPATH_SEARCH_PATHS = (

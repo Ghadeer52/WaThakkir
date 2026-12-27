@@ -34,17 +34,21 @@ final class PrayerViewModel {
 
     // MARK: - Inside
 
+    /// Debug view only: the last 5-second window from the model. Turn the flag off to hide it.
+    static let showDetectorDebug = true
+
+    /// Identifies our background refresh, so `WaThakkirApp` can handle it with `.appRefresh(_:)`.
+    static let refreshID = "PRAYER_TICK"
+    private(set) var lastWindow: DetectorWindow?
+
     private let store: PrayerStore
-    private let makeDetector: (Prayer) -> LivePrayerDetector
-    private var detector: LivePrayerDetector?
+    private var detector: PrayerMotionDetector?
     private var graceTimer: Timer?
     private var day: Date?
     private var reloadPending = false
 
-    init(store: PrayerStore,
-         makeDetector: @escaping (Prayer) -> LivePrayerDetector = { FakeLiveDetector(after: $0.typicalDuration) }) {
+    init(store: PrayerStore) {
         self.store = store
-        self.makeDetector = makeDetector
         session.onEnded = { [weak self] in
             guard let self, let prayer = self.activePrayer else { return }
             self.send(.sessionEnded(.now), to: prayer)
@@ -253,17 +257,17 @@ final class PrayerViewModel {
         activePrayer = prayer
         session.start()
 
-        let newDetector = makeDetector(prayer)
-        newDetector.onPrayerEnded = { [weak self] end in
-            DispatchQueue.main.async { self?.send(.liveEndDetected(end), to: prayer) }
+        // Both callbacks already arrive on the main thread.
+        let newDetector = PrayerMotionDetector()
+        newDetector.onPrayerDetected = { [weak self] time in
+            self?.send(.liveEndDetected(time), to: prayer)
         }
-        newDetector.onMotionAfterEnd = { [weak self] in
-            DispatchQueue.main.async {
-                guard let self, case .grace = self.flows[prayer]?.phase else { return }
-                self.graceTimer?.invalidate()
-                self.send(.graceElapsed(moreMotion: true, .now), to: prayer)
-            }
+        newDetector.onWindowResult = { [weak self] label, probability in
+            guard let self else { return }
+            self.lastWindow = DetectorWindow(label: label, probability: probability,
+                                             number: (self.lastWindow?.number ?? 0) + 1)
         }
+        lastWindow = nil
         newDetector.start()
         detector = newDetector
     }
@@ -279,7 +283,8 @@ final class PrayerViewModel {
             if flow.phase == .upcoming, let start = times?.windowStart(prayer) { moments.append(start) }
         }
         guard let next = moments.filter({ $0 > now }).min() else { return }
-        WKApplication.shared().scheduleBackgroundRefresh(withPreferredDate: next, userInfo: nil) { _ in }
+        WKApplication.shared().scheduleBackgroundRefresh(withPreferredDate: next,
+                                                         userInfo: Self.refreshID as NSString) { _ in }
     }
 
     private func updateScreen(_ now: Date) {

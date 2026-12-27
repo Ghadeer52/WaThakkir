@@ -1,0 +1,1741 @@
+{
+  "activityEntities" : [
+    "experimentCreated",
+    [
+      {
+        "createdDate" : "2026-12-27T10:41:35Z",
+        "event" : "experimentCreated",
+        "id" : "14196E2E-4AA3-43F0-8357-BF661419D440",
+        "subtitle" : "Prayer detector 18",
+        "title" : "Model Source Created"
+      }
+    ],
+    "trainingFinished",
+    [
+      {
+        "createdDate" : "2026-12-27T10:44:05Z",
+        "event" : "trainingFinished",
+        "id" : "1D1F8FE4-A151-4B7A-8D6B-7B6FED2A2E00",
+        "subtitle" : "60 iterations",
+        "title" : "Training Completed"
+      }
+    ],
+    "evaluationDataAdded",
+    [
+      {
+        "createdDate" : "2026-12-27T10:53:13Z",
+        "event" : "evaluationDataAdded",
+        "id" : "58C91133-D0B7-4E61-B9CF-9AD22B05A401",
+        "subtitle" : "test",
+        "title" : "Testing Data Added"
+      }
+    ],
+    "trainingStarted",
+    [
+      {
+        "createdDate" : "2026-12-27T10:42:19Z",
+        "event" : "trainingStarted",
+        "id" : "82F54663-07AA-450E-B272-FEA2C4120337",
+        "subtitle" : "60 iterations",
+        "title" : "Training Started"
+      }
+    ],
+    "evaluationStarted",
+    [
+      {
+        "createdDate" : "2026-12-27T10:44:07Z",
+        "event" : "evaluationStarted",
+        "id" : "6D354373-3BF3-47F4-94E3-7D609214A706",
+        "subtitle" : "Prayer detector 18",
+        "title" : "Testing Started"
+      },
+      {
+        "createdDate" : "2026-12-27T10:53:15Z",
+        "event" : "evaluationStarted",
+        "id" : "3C620517-4B9D-4F5E-88E9-3384F4728AD6",
+        "subtitle" : "Prayer detector 18",
+        "title" : "Testing Started"
+      }
+    ],
+    "trainingDataAdded",
+    [
+      {
+        "createdDate" : "2026-12-27T10:41:45Z",
+        "event" : "trainingDataAdded",
+        "id" : "CA2B0A7D-AA4F-4AAC-86A6-D44CBDD28988",
+        "subtitle" : "train",
+        "title" : "Training Data Added"
+      }
+    ],
+    "evaluationFinished",
+    [
+      {
+        "createdDate" : "2026-12-27T10:44:17Z",
+        "event" : "evaluationFinished",
+        "id" : "A7E96E67-81DD-4A82-91C4-5E3F717B33CA",
+        "subtitle" : "Prayer detector 18",
+        "title" : "Testing Completed"
+      },
+      {
+        "createdDate" : "2026-12-27T10:53:25Z",
+        "event" : "evaluationFinished",
+        "id" : "600FE240-83B3-41EA-A1B0-75A6D5070CFA",
+        "subtitle" : "Prayer detector 18",
+        "title" : "Testing Completed"
+      }
+    ]
+  ],
+  "createdDate" : "2026-12-27T10:41:35Z",
+  "evaluationContainerEntity" : {
+    "createdDate" : "2026-12-27T11:52:20Z",
+    "evaluationEntities" : [
+      {
+        "accuracy" : 0.7250922322273254,
+        "analysedDataType" : "datasource",
+        "createdDate" : "2026-12-27T10:53:10Z",
+        "dataResult" : {
+          "classesCount" : 2,
+          "columnTypes" : [
+            "Double",
+            "Double",
+            "Double",
+            "Double",
+            "Double",
+            "Double",
+            "Double",
+            "Double",
+            "Double"
+          ],
+          "columnValues" : [
+            "0.02, 0.01, -0.59, -0.63, -1.25…",
+            "1.23, 1.22, 0.45, 0.72, 0.68…",
+            "-0.03, -0.03, -0.00, -0.12, -0.15…",
+            "0.54, 0.89, 0.99, 0.65, 0.68…",
+            "0.48, 0.39, 0.65, 0.70, 0.60…",
+            "-0.43, 0.03, -0.23, -0.10, -0.01…",
+            "-0.32, 0.02, 0.14, -0.21, -0.19…",
+            "-0.07, -0.19, 0.06, 0.13, 0.02…",
+            "-0.33, 0.09, -0.19, -0.08, -0.02…"
+          ],
+          "columns" : [
+            "rotX",
+            "rotY",
+            "rotZ",
+            "totalAccX",
+            "totalAccY",
+            "totalAccZ",
+            "userAccX",
+            "userAccY",
+            "userAccZ"
+          ],
+          "createdDate" : "2026-12-27T10:53:13Z",
+          "dataAnalysis" : {
+            "classifierAnalysis" : {
+              "labelStats" : {
+                "NotPraying" : 114,
+                "Praying" : 14
+              }
+            },
+            "issues" : [
+              {
+                "description" : "2 classes found, including NotPraying, Praying",
+                "severity" : "debug"
+              },
+              {
+                "description" : "128 activity recording files found, automatically creating validation set",
+                "severity" : "good"
+              },
+              {
+                "description" : "Smallest class is \"Praying\" with 14 activity recording files",
+                "severity" : "debug"
+              },
+              {
+                "description" : "Largest class is \"NotPraying\" with 114 activity recording files",
+                "severity" : "debug"
+              },
+              {
+                "description" : "9 features are selected",
+                "severity" : "good"
+              }
+            ],
+            "objectDetectorAnalysis" : {
+              "details" : {
+
+              }
+            },
+            "summary" : {
+              "canUseValidation" : 1,
+              "classCount" : 2,
+              "sampleCount" : 128
+            }
+          },
+          "dataSourceID" : "767A0ED8-CCC3-4E05-B27D-C83E8DFFF14C",
+          "dataURL" : "file:///Users/ghadeer/Downloads/PrayerDetector_CreateML%206/test/",
+          "itemsCount" : 128
+        },
+        "dataSourceID" : "767A0ED8-CCC3-4E05-B27D-C83E8DFFF14C",
+        "evaluationResult" : {
+          "activityClassifier" : {
+            "accuracy" : 0.7250922322273254,
+            "statsByLabel" : {
+              "NotPraying" : {
+                "count" : 1278,
+                "precisionRecall" : {
+                  "success" : {
+                    "precision" : 0.9521218538284302,
+                    "recall" : 0.6846635341644287
+                  }
+                }
+              },
+              "Praying" : {
+                "count" : 348,
+                "precisionRecall" : {
+                  "success" : {
+                    "precision" : 0.4299858510494232,
+                    "recall" : 0.8735632300376892
+                  }
+                }
+              }
+            }
+          }
+        },
+        "finishTime" : "2026-12-27T10:53:25Z",
+        "id" : "9960a0cb-baaf-4baa-aa34-35644d360bd1",
+        "startTime" : "2026-12-27T10:53:15Z"
+      }
+    ],
+    "id" : "c451bbe0-a677-4403-a930-63f25a441ee5",
+    "modifiedDate" : "2026-12-27T11:52:20Z",
+    "previewType" : "activityClassifier",
+    "testingEvaluationEntity" : {
+      "accuracy" : 0.7250922322273254,
+      "analysedDataType" : "datasource",
+      "createdDate" : "2026-12-27T10:41:35Z",
+      "dataResult" : {
+        "classesCount" : 2,
+        "columnTypes" : [
+          "Double",
+          "Double",
+          "Double",
+          "Double",
+          "Double",
+          "Double",
+          "Double",
+          "Double",
+          "Double"
+        ],
+        "columnValues" : [
+          "0.50, -0.16, -0.16, 0.03, -0.12…",
+          "3.88, 3.55, 2.57, 1.89, 1.36…",
+          "0.54, -0.34, -0.44, -0.51, -0.22…",
+          "-0.08, 0.33, 0.06, 0.28, 0.04…",
+          "1.48, 1.07, 1.21, 0.83, 0.60…",
+          "-0.46, -0.45, -0.34, -0.01, -0.38…",
+          "-0.01, 0.35, 0.06, 0.28, 0.04…",
+          "0.51, 0.11, 0.24, -0.13, -0.36…",
+          "-0.22, -0.17, -0.09, 0.26, -0.11…"
+        ],
+        "columns" : [
+          "rotX",
+          "rotY",
+          "rotZ",
+          "totalAccX",
+          "totalAccY",
+          "totalAccZ",
+          "userAccX",
+          "userAccY",
+          "userAccZ"
+        ],
+        "createdDate" : "2026-12-27T10:41:35Z",
+        "dataAnalysis" : {
+          "classifierAnalysis" : {
+            "labelStats" : {
+              "NotPraying" : 114,
+              "Praying" : 14
+            }
+          },
+          "issues" : [
+            {
+              "description" : "2 classes found, including NotPraying, Praying",
+              "severity" : "debug"
+            },
+            {
+              "description" : "128 activity recording files found, automatically creating validation set",
+              "severity" : "good"
+            },
+            {
+              "description" : "Smallest class is \"Praying\" with 14 activity recording files",
+              "severity" : "debug"
+            },
+            {
+              "description" : "Largest class is \"NotPraying\" with 114 activity recording files",
+              "severity" : "debug"
+            },
+            {
+              "description" : "9 features are selected",
+              "severity" : "good"
+            }
+          ],
+          "objectDetectorAnalysis" : {
+            "details" : {
+
+            }
+          },
+          "summary" : {
+            "canUseValidation" : 1,
+            "classCount" : 2,
+            "sampleCount" : 128
+          }
+        },
+        "dataSourceID" : "767A0ED8-CCC3-4E05-B27D-C83E8DFFF14C",
+        "dataURL" : "file:///Users/ghadeer/Downloads/PrayerDetector_CreateML%206/test/",
+        "itemsCount" : 128
+      },
+      "dataSourceID" : "767A0ED8-CCC3-4E05-B27D-C83E8DFFF14C",
+      "evaluationResult" : {
+        "activityClassifier" : {
+          "accuracy" : 0.7250922322273254,
+          "statsByLabel" : {
+            "NotPraying" : {
+              "count" : 1278,
+              "precisionRecall" : {
+                "success" : {
+                  "precision" : 0.9521218538284302,
+                  "recall" : 0.6846635341644287
+                }
+              }
+            },
+            "Praying" : {
+              "count" : 348,
+              "precisionRecall" : {
+                "success" : {
+                  "precision" : 0.4299858510494232,
+                  "recall" : 0.8735632300376892
+                }
+              }
+            }
+          }
+        }
+      },
+      "finishTime" : "2026-12-27T10:44:17Z",
+      "id" : "9325898a-944c-4b4c-852a-6106eab8b496",
+      "startTime" : "2026-12-27T10:44:07Z"
+    },
+    "trainingEvaluationEntity" : {
+      "analysedDataType" : "none",
+      "createdDate" : "2026-12-27T10:41:35Z",
+      "dataResult" : {
+        "classesCount" : 2,
+        "createdDate" : "2026-12-27T10:41:35Z",
+        "dataAnalysis" : {
+          "classifierAnalysis" : {
+            "labelStats" : {
+              "NotPraying" : 237,
+              "Praying" : 92
+            }
+          },
+          "issues" : [
+            {
+              "description" : "2 classes found, including NotPraying, Praying",
+              "severity" : "debug"
+            },
+            {
+              "description" : "329 activity recording files found, automatically creating validation set",
+              "severity" : "good"
+            },
+            {
+              "description" : "Smallest class is \"Praying\" with 92 activity recording files",
+              "severity" : "debug"
+            },
+            {
+              "description" : "Largest class is \"NotPraying\" with 237 activity recording files",
+              "severity" : "debug"
+            },
+            {
+              "description" : "9 features are selected",
+              "severity" : "good"
+            }
+          ],
+          "objectDetectorAnalysis" : {
+            "details" : {
+
+            }
+          },
+          "summary" : {
+            "canUseValidation" : 1,
+            "classCount" : 2,
+            "sampleCount" : 329
+          }
+        },
+        "dataSourceID" : "63E8AAC7-77E7-4BEA-A22B-F2990C31184A",
+        "dataURL" : "file:///Users/ghadeer/Downloads/PrayerDetector_CreateML%206/train/",
+        "itemsCount" : 329
+      },
+      "dataSourceID" : "63E8AAC7-77E7-4BEA-A22B-F2990C31184A",
+      "evaluationResult" : {
+        "activityClassifier" : {
+          "accuracy" : 0.9981184005737305,
+          "confusionMatrix" : [
+            {
+              "actual" : "NotPraying",
+              "count" : 4077,
+              "expected" : "NotPraying"
+            },
+            {
+              "actual" : "NotPraying",
+              "count" : 4,
+              "expected" : "Praying"
+            },
+            {
+              "actual" : "Praying",
+              "count" : 7,
+              "expected" : "NotPraying"
+            },
+            {
+              "actual" : "Praying",
+              "count" : 1758,
+              "expected" : "Praying"
+            }
+          ],
+          "statsByLabel" : {
+            "NotPraying" : {
+              "count" : 4081,
+              "precisionRecall" : {
+                "success" : {
+                  "precision" : 0.9982860088348389,
+                  "recall" : 0.9990198612213135
+                }
+              }
+            },
+            "Praying" : {
+              "count" : 1765,
+              "precisionRecall" : {
+                "success" : {
+                  "precision" : 0.9977298378944397,
+                  "recall" : 0.9960339665412903
+                }
+              }
+            }
+          }
+        }
+      },
+      "id" : "a18ebe63-bc4c-4d1b-b196-34f957e83798"
+    },
+    "validationEvaluationEntity" : {
+      "analysedDataType" : "auto",
+      "createdDate" : "2026-12-27T10:41:35Z",
+      "dataResult" : {
+        "createdDate" : "2026-12-27T10:41:35Z"
+      },
+      "evaluationResult" : {
+        "activityClassifier" : {
+          "accuracy" : 0.8546255230903625,
+          "confusionMatrix" : [
+            {
+              "actual" : "NotPraying",
+              "count" : 290,
+              "expected" : "NotPraying"
+            },
+            {
+              "actual" : "NotPraying",
+              "count" : 33,
+              "expected" : "Praying"
+            },
+            {
+              "actual" : "Praying",
+              "count" : 33,
+              "expected" : "NotPraying"
+            },
+            {
+              "actual" : "Praying",
+              "count" : 98,
+              "expected" : "Praying"
+            }
+          ],
+          "statsByLabel" : {
+            "NotPraying" : {
+              "count" : 323,
+              "precisionRecall" : {
+                "success" : {
+                  "precision" : 0.8978328108787537,
+                  "recall" : 0.8978328108787537
+                }
+              }
+            },
+            "Praying" : {
+              "count" : 131,
+              "precisionRecall" : {
+                "success" : {
+                  "precision" : 0.7480915784835815,
+                  "recall" : 0.7480915784835815
+                }
+              }
+            }
+          }
+        }
+      },
+      "id" : "ad237e81-d6d4-4b0f-945d-8452e41b08be"
+    }
+  },
+  "evaluationEntity" : {
+    "analysedDataType" : "none",
+    "dataResult" : {
+
+    },
+    "id" : "7ca23850-5824-440d-8d5a-9f6d0ff97168"
+  },
+  "evaluationState" : "evaluated",
+  "id" : "52534D96-8FF7-4705-A914-1A4BE1DFAF8B",
+  "modelEntity" : {
+    "createdDate" : "2026-12-27T10:41:35Z",
+    "experimentID" : "52534D96-8FF7-4705-A914-1A4BE1DFAF8B",
+    "id" : "D260BC41-D78B-4A06-B30E-045C558CDCB4",
+    "modelURL" : "Models/Prayer%20detector%2018.mlmodel",
+    "modifiedDate" : "2026-12-27T10:41:35Z",
+    "title" : "",
+    "version" : "1.0"
+  },
+  "modifiedDate" : "2026-12-27T11:52:20Z",
+  "preferredFilename" : "Prayer detector 18",
+  "settingEntity" : {
+    "algorithmType" : "maxEnt",
+    "augmentations" : [
+
+    ],
+    "featureNames" : [
+      "rotX",
+      "rotY",
+      "rotZ",
+      "totalAccX",
+      "totalAccY",
+      "totalAccZ",
+      "userAccX",
+      "userAccY",
+      "userAccZ"
+    ],
+    "handActionClassifierAugmentations" : [
+
+    ],
+    "handPoseClassifierAugmentations" : [
+
+    ],
+    "harVideoAugmentations" : 0,
+    "iterationCount" : 60,
+    "seedType" : "default",
+    "suggestedColumnTypes" : [
+      "Double",
+      "Double",
+      "Double",
+      "Double",
+      "Double",
+      "Double",
+      "Double",
+      "Double",
+      "Double"
+    ],
+    "suggestedColumnValues" : [
+      "-0.13, 0.15, 0.11, 0.16, 0.17…",
+      "-0.06, -0.19, -0.22, -0.19, -0.15…",
+      "-0.08, 0.17, 0.17, 0.17, 0.18…",
+      "1.00, 1.07, 1.07, 1.07, 1.08…",
+      "-0.30, -0.57, -0.70, -0.83, -0.91…",
+      "-0.17, -0.16, -0.19, -0.30, -0.38…",
+      "0.00, 0.01, 0.03, 0.04, 0.02…",
+      "0.00, 0.01, 0.01, 0.00, -0.01…",
+      "-0.00, -0.02, -0.05, -0.11, -0.20…"
+    ],
+    "suggestedColumns" : [
+      "rotX",
+      "rotY",
+      "rotZ",
+      "totalAccX",
+      "totalAccY",
+      "totalAccZ",
+      "userAccX",
+      "userAccY",
+      "userAccZ"
+    ],
+    "taskType" : "activityClassifier",
+    "transferLearningEmbeddingType" : "dynamic"
+  },
+  "snapshotRole" : {
+    "withoutSnapshots" : 0
+  },
+  "state" : "trained",
+  "title" : "Prayer detector 18",
+  "trainingEntity" : {
+    "analysedDataType" : "datasource",
+    "checkpointMetrics" : {
+      "10" : {
+        "createdDate" : "2026-12-27T10:42:57Z",
+        "iteration" : 10,
+        "metrics" : {
+          "accuracy" : 0.7232295870780945,
+          "loss" : 3444.07080078125,
+          "validationAccuracy" : 0.6938325762748718,
+          "validationLoss" : 280.2585144042969
+        }
+      },
+      "20" : {
+        "createdDate" : "2026-12-27T10:43:11Z",
+        "iteration" : 20,
+        "metrics" : {
+          "accuracy" : 0.9770783185958862,
+          "loss" : 2142.081298828125,
+          "validationAccuracy" : 0.8590308427810669,
+          "validationLoss" : 235.5255584716797
+        }
+      },
+      "30" : {
+        "createdDate" : "2026-12-27T10:43:25Z",
+        "iteration" : 30,
+        "metrics" : {
+          "accuracy" : 0.9849469661712646,
+          "loss" : 1966.8621826171875,
+          "validationAccuracy" : 0.8568282127380371,
+          "validationLoss" : 226.4708709716797
+        }
+      },
+      "40" : {
+        "createdDate" : "2026-12-27T10:43:38Z",
+        "iteration" : 40,
+        "metrics" : {
+          "accuracy" : 0.9808415770530701,
+          "loss" : 1978.002685546875,
+          "validationAccuracy" : 0.8854625821113586,
+          "validationLoss" : 207.27981567382812
+        }
+      },
+      "50" : {
+        "createdDate" : "2026-12-27T10:43:51Z",
+        "iteration" : 50,
+        "metrics" : {
+          "accuracy" : 0.997434139251709,
+          "loss" : 1869.478271484375,
+          "validationAccuracy" : 0.8766520023345947,
+          "validationLoss" : 209.04563903808594
+        }
+      },
+      "60" : {
+        "createdDate" : "2026-12-27T10:44:04Z",
+        "iteration" : 60,
+        "metrics" : {
+          "accuracy" : 0.9981184005737305,
+          "loss" : 1860.8115234375,
+          "validationAccuracy" : 0.8546255230903625,
+          "validationLoss" : 204.71536254882812
+        }
+      }
+    },
+    "dataResult" : {
+      "classesCount" : 2,
+      "columnTypes" : [
+        "Double",
+        "Double",
+        "Double",
+        "Double",
+        "Double",
+        "Double",
+        "Double",
+        "Double",
+        "Double"
+      ],
+      "columnValues" : [
+        "-0.13, 0.15, 0.11, 0.16, 0.17…",
+        "-0.06, -0.19, -0.22, -0.19, -0.15…",
+        "-0.08, 0.17, 0.17, 0.17, 0.18…",
+        "1.00, 1.07, 1.07, 1.07, 1.08…",
+        "-0.30, -0.57, -0.70, -0.83, -0.91…",
+        "-0.17, -0.16, -0.19, -0.30, -0.38…",
+        "0.00, 0.01, 0.03, 0.04, 0.02…",
+        "0.00, 0.01, 0.01, 0.00, -0.01…",
+        "-0.00, -0.02, -0.05, -0.11, -0.20…"
+      ],
+      "columns" : [
+        "rotX",
+        "rotY",
+        "rotZ",
+        "totalAccX",
+        "totalAccY",
+        "totalAccZ",
+        "userAccX",
+        "userAccY",
+        "userAccZ"
+      ],
+      "createdDate" : "2026-12-27T10:41:35Z",
+      "dataAnalysis" : {
+        "classifierAnalysis" : {
+          "labelStats" : {
+            "NotPraying" : 237,
+            "Praying" : 92
+          }
+        },
+        "issues" : [
+          {
+            "description" : "2 classes found, including NotPraying, Praying",
+            "severity" : "debug"
+          },
+          {
+            "description" : "329 activity recording files found, automatically creating validation set",
+            "severity" : "good"
+          },
+          {
+            "description" : "Smallest class is \"Praying\" with 92 activity recording files",
+            "severity" : "debug"
+          },
+          {
+            "description" : "Largest class is \"NotPraying\" with 237 activity recording files",
+            "severity" : "debug"
+          },
+          {
+            "description" : "9 features are selected",
+            "severity" : "good"
+          }
+        ],
+        "objectDetectorAnalysis" : {
+          "details" : {
+
+          }
+        },
+        "summary" : {
+          "canUseValidation" : 1,
+          "classCount" : 2,
+          "sampleCount" : 329
+        }
+      },
+      "dataSourceID" : "63E8AAC7-77E7-4BEA-A22B-F2990C31184A",
+      "dataURL" : "file:///Users/ghadeer/Downloads/PrayerDetector_CreateML%206/train/",
+      "itemsCount" : 329
+    },
+    "dataSourceID" : "63E8AAC7-77E7-4BEA-A22B-F2990C31184A",
+    "featureExtractionCheckpointMayBeAvailable" : false,
+    "finishTime" : "2026-12-27T10:44:05Z",
+    "progress" : [
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 11.447455048561096,
+          "hasValidation" : true,
+          "iterationCount" : 1,
+          "trainingAccuracy" : 0.6481354832649231,
+          "validationAccuracy" : 0.7048457860946655
+        },
+        "count" : 1,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 13.495429039001465,
+          "hasValidation" : true,
+          "iterationCount" : 2,
+          "trainingAccuracy" : 0.6979131102561951,
+          "validationAccuracy" : 0.7202643156051636
+        },
+        "count" : 2,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 14.302922010421753,
+          "hasValidation" : true,
+          "iterationCount" : 3,
+          "trainingAccuracy" : 0.6989394426345825,
+          "validationAccuracy" : 0.7114537358283997
+        },
+        "count" : 3,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 15.104699969291687,
+          "hasValidation" : true,
+          "iterationCount" : 4,
+          "trainingAccuracy" : 0.7016763687133789,
+          "validationAccuracy" : 0.6167401075363159
+        },
+        "count" : 4,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 16.029749035835266,
+          "hasValidation" : true,
+          "iterationCount" : 5,
+          "trainingAccuracy" : 0.7039000988006592,
+          "validationAccuracy" : 0.7136563658714294
+        },
+        "count" : 5,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 17.241428017616272,
+          "hasValidation" : true,
+          "iterationCount" : 6,
+          "trainingAccuracy" : 0.7104002833366394,
+          "validationAccuracy" : 0.6806167364120483
+        },
+        "count" : 6,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 18.361000061035156,
+          "hasValidation" : true,
+          "iterationCount" : 7,
+          "trainingAccuracy" : 0.7167294025421143,
+          "validationAccuracy" : 0.5903083682060242
+        },
+        "count" : 7,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 19.21416401863098,
+          "hasValidation" : true,
+          "iterationCount" : 8,
+          "trainingAccuracy" : 0.7170714735984802,
+          "validationAccuracy" : 0.691629946231842
+        },
+        "count" : 8,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 19.97184705734253,
+          "hasValidation" : true,
+          "iterationCount" : 9,
+          "trainingAccuracy" : 0.7222031950950623,
+          "validationAccuracy" : 0.6431717872619629
+        },
+        "count" : 9,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 20.745935082435608,
+          "hasValidation" : true,
+          "iterationCount" : 10,
+          "trainingAccuracy" : 0.7232295870780945,
+          "validationAccuracy" : 0.6938325762748718
+        },
+        "count" : 10,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 27.660783052444458,
+          "hasValidation" : true,
+          "iterationCount" : 11,
+          "trainingAccuracy" : 0.7232295870780945,
+          "validationAccuracy" : 0.4757709205150604
+        },
+        "count" : 11,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 28.553309082984924,
+          "hasValidation" : true,
+          "iterationCount" : 12,
+          "trainingAccuracy" : 0.6715703010559082,
+          "validationAccuracy" : 0.6762114763259888
+        },
+        "count" : 12,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 29.320471048355103,
+          "hasValidation" : true,
+          "iterationCount" : 13,
+          "trainingAccuracy" : 0.7290455102920532,
+          "validationAccuracy" : 0.7202643156051636
+        },
+        "count" : 13,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 30.055096983909607,
+          "hasValidation" : true,
+          "iterationCount" : 14,
+          "trainingAccuracy" : 0.7473486065864563,
+          "validationAccuracy" : 0.691629946231842
+        },
+        "count" : 14,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 30.82839000225067,
+          "hasValidation" : true,
+          "iterationCount" : 15,
+          "trainingAccuracy" : 0.7675333619117737,
+          "validationAccuracy" : 0.7026431560516357
+        },
+        "count" : 15,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 31.58746600151062,
+          "hasValidation" : true,
+          "iterationCount" : 16,
+          "trainingAccuracy" : 0.772322952747345,
+          "validationAccuracy" : 0.7621145248413086
+        },
+        "count" : 16,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 32.35190498828888,
+          "hasValidation" : true,
+          "iterationCount" : 17,
+          "trainingAccuracy" : 0.7962709665298462,
+          "validationAccuracy" : 0.7665198445320129
+        },
+        "count" : 17,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 33.117969036102295,
+          "hasValidation" : true,
+          "iterationCount" : 18,
+          "trainingAccuracy" : 0.8060212135314941,
+          "validationAccuracy" : 0.7444933652877808
+        },
+        "count" : 18,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 33.86876106262207,
+          "hasValidation" : true,
+          "iterationCount" : 19,
+          "trainingAccuracy" : 0.9254190921783447,
+          "validationAccuracy" : 0.799559473991394
+        },
+        "count" : 19,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 34.68198096752167,
+          "hasValidation" : true,
+          "iterationCount" : 20,
+          "trainingAccuracy" : 0.9770783185958862,
+          "validationAccuracy" : 0.8590308427810669
+        },
+        "count" : 20,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 40.97122800350189,
+          "hasValidation" : true,
+          "iterationCount" : 21,
+          "trainingAccuracy" : 0.9757099151611328,
+          "validationAccuracy" : 0.8964757919311523
+        },
+        "count" : 21,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 41.705296993255615,
+          "hasValidation" : true,
+          "iterationCount" : 22,
+          "trainingAccuracy" : 0.9801573753356934,
+          "validationAccuracy" : 0.8524228930473328
+        },
+        "count" : 22,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 42.449300050735474,
+          "hasValidation" : true,
+          "iterationCount" : 23,
+          "trainingAccuracy" : 0.9796441793441772,
+          "validationAccuracy" : 0.8546255230903625
+        },
+        "count" : 23,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 43.27011704444885,
+          "hasValidation" : true,
+          "iterationCount" : 24,
+          "trainingAccuracy" : 0.9890523552894592,
+          "validationAccuracy" : 0.8568282127380371
+        },
+        "count" : 24,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 44.025111079216,
+          "hasValidation" : true,
+          "iterationCount" : 25,
+          "trainingAccuracy" : 0.9859732985496521,
+          "validationAccuracy" : 0.8612334728240967
+        },
+        "count" : 25,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 44.80405104160309,
+          "hasValidation" : true,
+          "iterationCount" : 26,
+          "trainingAccuracy" : 0.9750256538391113,
+          "validationAccuracy" : 0.8281938433647156
+        },
+        "count" : 26,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 45.5431410074234,
+          "hasValidation" : true,
+          "iterationCount" : 27,
+          "trainingAccuracy" : 0.9781047105789185,
+          "validationAccuracy" : 0.7665198445320129
+        },
+        "count" : 27,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 46.282145977020264,
+          "hasValidation" : true,
+          "iterationCount" : 28,
+          "trainingAccuracy" : 0.967670202255249,
+          "validationAccuracy" : 0.8590308427810669
+        },
+        "count" : 28,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 47.157459020614624,
+          "hasValidation" : true,
+          "iterationCount" : 29,
+          "trainingAccuracy" : 0.9753677845001221,
+          "validationAccuracy" : 0.8436123132705688
+        },
+        "count" : 29,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 48.18727099895477,
+          "hasValidation" : true,
+          "iterationCount" : 30,
+          "trainingAccuracy" : 0.9849469661712646,
+          "validationAccuracy" : 0.8568282127380371
+        },
+        "count" : 30,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 54.4730110168457,
+          "hasValidation" : true,
+          "iterationCount" : 31,
+          "trainingAccuracy" : 0.9830653667449951,
+          "validationAccuracy" : 0.7599118947982788
+        },
+        "count" : 31,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 55.21961307525635,
+          "hasValidation" : true,
+          "iterationCount" : 32,
+          "trainingAccuracy" : 0.9796441793441772,
+          "validationAccuracy" : 0.8259912133216858
+        },
+        "count" : 32,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 55.986088037490845,
+          "hasValidation" : true,
+          "iterationCount" : 33,
+          "trainingAccuracy" : 0.9861443638801575,
+          "validationAccuracy" : 0.8105726838111877
+        },
+        "count" : 33,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 56.752034068107605,
+          "hasValidation" : true,
+          "iterationCount" : 34,
+          "trainingAccuracy" : 0.9303797483444214,
+          "validationAccuracy" : 0.8105726838111877
+        },
+        "count" : 34,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 57.54381799697876,
+          "hasValidation" : true,
+          "iterationCount" : 35,
+          "trainingAccuracy" : 0.9864864945411682,
+          "validationAccuracy" : 0.7643171548843384
+        },
+        "count" : 35,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 58.43933308124542,
+          "hasValidation" : true,
+          "iterationCount" : 36,
+          "trainingAccuracy" : 0.9507355690002441,
+          "validationAccuracy" : 0.8546255230903625
+        },
+        "count" : 36,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 59.2525429725647,
+          "hasValidation" : true,
+          "iterationCount" : 37,
+          "trainingAccuracy" : 0.9202873706817627,
+          "validationAccuracy" : 0.8348017334938049
+        },
+        "count" : 37,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 60.00867998600006,
+          "hasValidation" : true,
+          "iterationCount" : 38,
+          "trainingAccuracy" : 0.9341430068016052,
+          "validationAccuracy" : 0.8105726838111877
+        },
+        "count" : 38,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 60.77773606777191,
+          "hasValidation" : true,
+          "iterationCount" : 39,
+          "trainingAccuracy" : 0.9804995059967041,
+          "validationAccuracy" : 0.8832598924636841
+        },
+        "count" : 39,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 61.52133798599243,
+          "hasValidation" : true,
+          "iterationCount" : 40,
+          "trainingAccuracy" : 0.9808415770530701,
+          "validationAccuracy" : 0.8854625821113586
+        },
+        "count" : 40,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 67.6669260263443,
+          "hasValidation" : true,
+          "iterationCount" : 41,
+          "trainingAccuracy" : 0.9955525398254395,
+          "validationAccuracy" : 0.8590308427810669
+        },
+        "count" : 41,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 68.56273102760315,
+          "hasValidation" : true,
+          "iterationCount" : 42,
+          "trainingAccuracy" : 0.9967499375343323,
+          "validationAccuracy" : 0.8964757919311523
+        },
+        "count" : 42,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 69.42577600479126,
+          "hasValidation" : true,
+          "iterationCount" : 43,
+          "trainingAccuracy" : 0.9989736676216125,
+          "validationAccuracy" : 0.8612334728240967
+        },
+        "count" : 43,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 70.18110501766205,
+          "hasValidation" : true,
+          "iterationCount" : 44,
+          "trainingAccuracy" : 0.9981184005737305,
+          "validationAccuracy" : 0.8810572624206543
+        },
+        "count" : 44,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 70.9494960308075,
+          "hasValidation" : true,
+          "iterationCount" : 45,
+          "trainingAccuracy" : 0.9859732985496521,
+          "validationAccuracy" : 0.8590308427810669
+        },
+        "count" : 45,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 71.70512998104095,
+          "hasValidation" : true,
+          "iterationCount" : 46,
+          "trainingAccuracy" : 0.9813547730445862,
+          "validationAccuracy" : 0.7885462641716003
+        },
+        "count" : 46,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 72.47969698905945,
+          "hasValidation" : true,
+          "iterationCount" : 47,
+          "trainingAccuracy" : 0.9245638251304626,
+          "validationAccuracy" : 0.8612334728240967
+        },
+        "count" : 47,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 73.26309704780579,
+          "hasValidation" : true,
+          "iterationCount" : 48,
+          "trainingAccuracy" : 0.9832363724708557,
+          "validationAccuracy" : 0.8744493126869202
+        },
+        "count" : 48,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 74.04008102416992,
+          "hasValidation" : true,
+          "iterationCount" : 49,
+          "trainingAccuracy" : 0.9946972131729126,
+          "validationAccuracy" : 0.8546255230903625
+        },
+        "count" : 49,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 74.79234898090363,
+          "hasValidation" : true,
+          "iterationCount" : 50,
+          "trainingAccuracy" : 0.997434139251709,
+          "validationAccuracy" : 0.8766520023345947
+        },
+        "count" : 50,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 81.05753302574158,
+          "hasValidation" : true,
+          "iterationCount" : 51,
+          "trainingAccuracy" : 0.9979473352432251,
+          "validationAccuracy" : 0.9052863717079163
+        },
+        "count" : 51,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 81.82413601875305,
+          "hasValidation" : true,
+          "iterationCount" : 52,
+          "trainingAccuracy" : 0.9909339547157288,
+          "validationAccuracy" : 0.7775330543518066
+        },
+        "count" : 52,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 82.57829296588898,
+          "hasValidation" : true,
+          "iterationCount" : 53,
+          "trainingAccuracy" : 0.952788233757019,
+          "validationAccuracy" : 0.8568282127380371
+        },
+        "count" : 53,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 83.33072400093079,
+          "hasValidation" : true,
+          "iterationCount" : 54,
+          "trainingAccuracy" : 0.9946972131729126,
+          "validationAccuracy" : 0.8259912133216858
+        },
+        "count" : 54,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 84.15203201770782,
+          "hasValidation" : true,
+          "iterationCount" : 55,
+          "trainingAccuracy" : 0.9960656762123108,
+          "validationAccuracy" : 0.8634361028671265
+        },
+        "count" : 55,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 84.90239202976227,
+          "hasValidation" : true,
+          "iterationCount" : 56,
+          "trainingAccuracy" : 0.9994868040084839,
+          "validationAccuracy" : 0.8964757919311523
+        },
+        "count" : 56,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 85.66158902645111,
+          "hasValidation" : true,
+          "iterationCount" : 57,
+          "trainingAccuracy" : 0.969380795955658,
+          "validationAccuracy" : 0.8348017334938049
+        },
+        "count" : 57,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 86.41826796531677,
+          "hasValidation" : true,
+          "iterationCount" : 58,
+          "trainingAccuracy" : 0.9986315369606018,
+          "validationAccuracy" : 0.8678414225578308
+        },
+        "count" : 58,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 87.18180799484253,
+          "hasValidation" : true,
+          "iterationCount" : 59,
+          "trainingAccuracy" : 0.9984604716300964,
+          "validationAccuracy" : 0.8832598924636841
+        },
+        "count" : 59,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : false,
+        "tableIndex" : 0
+      },
+      {
+        "acColumnHeader" : {
+          "elapsedTime" : 87.93494606018066,
+          "hasValidation" : true,
+          "iterationCount" : 60,
+          "trainingAccuracy" : 0.9981184005737305,
+          "validationAccuracy" : 0.8546255230903625
+        },
+        "count" : 60,
+        "currentRowIndex" : 0,
+        "isLast" : false,
+        "percentComplete" : 0,
+        "tableDone" : true,
+        "tableIndex" : 0
+      }
+    ],
+    "resumableCheckpoint" : {
+      "checkpointURL" : "file:///Users/ghadeer/Library/Caches/com.apple.dt.createml/projects/8AEDC526-362E-470B-9B96-2BD3392AA3D69ddd1b66363a34d0d5d141bbdb772f6e0bc5cd77/sessions/checkpoint.sessions/52534D96-8FF7-4705-A914-1A4BE1DFAF8B/training-000000060.checkpoint",
+      "createdDate" : "2026-12-27T10:44:04Z",
+      "iteration" : 60
+    },
+    "resumableCheckpointURL" : "Checkpoints/52534D96-8FF7-4705-A914-1A4BE1DFAF8B.Prayerdetector18.checkpoint",
+    "snapshottableCheckpointModelURL" : "Checkpoints/52534D96-8FF7-4705-A914-1A4BE1DFAF8B.Prayerdetector18.checkpoint/training-000000060.checkpoint.model/checkpointModel.mlmodel",
+    "snapshottableCheckpoints" : {
+      "60" : {
+        "createdDate" : "2026-12-27T10:44:04Z",
+        "iteration" : 60,
+        "modelURL" : "file:///Users/ghadeer/Library/Caches/com.apple.dt.createml/projects/8AEDC526-362E-470B-9B96-2BD3392AA3D69ddd1b66363a34d0d5d141bbdb772f6e0bc5cd77/sessions/checkpoint.sessions/52534D96-8FF7-4705-A914-1A4BE1DFAF8B/training-000000060.checkpoint.model/checkpointModel.mlmodel"
+      }
+    },
+    "startTime" : "2026-12-27T10:42:19Z",
+    "trainingAccuracy" : 0.9981184005737305,
+    "trainingResults" : {
+      "activityClassifier" : {
+        "accuracy" : 0.9981184005737305,
+        "confusionMatrix" : [
+          {
+            "actual" : "NotPraying",
+            "count" : 4077,
+            "expected" : "NotPraying"
+          },
+          {
+            "actual" : "NotPraying",
+            "count" : 4,
+            "expected" : "Praying"
+          },
+          {
+            "actual" : "Praying",
+            "count" : 7,
+            "expected" : "NotPraying"
+          },
+          {
+            "actual" : "Praying",
+            "count" : 1758,
+            "expected" : "Praying"
+          }
+        ],
+        "statsByLabel" : {
+          "NotPraying" : {
+            "count" : 4081,
+            "precisionRecall" : {
+              "success" : {
+                "precision" : 0.9982860088348389,
+                "recall" : 0.9990198612213135
+              }
+            }
+          },
+          "Praying" : {
+            "count" : 1765,
+            "precisionRecall" : {
+              "success" : {
+                "precision" : 0.9977298378944397,
+                "recall" : 0.9960339665412903
+              }
+            }
+          }
+        }
+      }
+    },
+    "validationAccuracy" : 0.8546255230903625,
+    "validationResults" : {
+      "activityClassifier" : {
+        "accuracy" : 0.8546255230903625,
+        "confusionMatrix" : [
+          {
+            "actual" : "NotPraying",
+            "count" : 290,
+            "expected" : "NotPraying"
+          },
+          {
+            "actual" : "NotPraying",
+            "count" : 33,
+            "expected" : "Praying"
+          },
+          {
+            "actual" : "Praying",
+            "count" : 33,
+            "expected" : "NotPraying"
+          },
+          {
+            "actual" : "Praying",
+            "count" : 98,
+            "expected" : "Praying"
+          }
+        ],
+        "statsByLabel" : {
+          "NotPraying" : {
+            "count" : 323,
+            "precisionRecall" : {
+              "success" : {
+                "precision" : 0.8978328108787537,
+                "recall" : 0.8978328108787537
+              }
+            }
+          },
+          "Praying" : {
+            "count" : 131,
+            "precisionRecall" : {
+              "success" : {
+                "precision" : 0.7480915784835815,
+                "recall" : 0.7480915784835815
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "validationEntity" : {
+    "analysedDataType" : "auto",
+    "dataResult" : {
+      "createdDate" : "2026-12-27T10:41:35Z"
+    },
+    "splitOptions" : {
+      "strategy" : {
+        "automatic" : {
+
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

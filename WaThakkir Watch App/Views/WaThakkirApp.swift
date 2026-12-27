@@ -54,7 +54,7 @@ struct WaThakkir_Watch_AppApp: App {
                     }
                 }
         }
-        .backgroundTask(.appRefresh) { _ in
+        .backgroundTask(.appRefresh(PrayerViewModel.refreshID)) { _ in
             await MainActor.run { viewModel.tick() }
         }
     }

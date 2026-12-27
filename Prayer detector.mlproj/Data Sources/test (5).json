@@ -1,0 +1,31 @@
+{
+  "activityEntities" : [
+    "dataSourceCreated",
+    [
+      {
+        "createdDate" : "2026-12-27T10:18:46Z",
+        "event" : "dataSourceCreated",
+        "id" : "8D88E012-CC1A-4713-82DD-B2E3E8AC2551",
+        "subtitle" : "test",
+        "title" : "Data Source Created"
+      }
+    ]
+  ],
+  "createdDate" : "2026-12-27T10:18:46Z",
+  "dataPathRelativeToProjectURL" : "../../../Downloads/PrayerDetector_CreateML%205/test/",
+  "dataResult" : {
+    "createdDate" : "2026-12-27T10:18:46Z",
+    "dataSourceID" : "582471CE-B513-4F03-8443-EBDDDE454FE1",
+    "dataURL" : "file:///Users/ghadeer/Downloads/PrayerDetector_CreateML%205/test/"
+  },
+  "dataURL" : "file:///Users/ghadeer/Downloads/PrayerDetector_CreateML%205/test/",
+  "experimentIDs" : [
+    "807B6F8D-B75C-4509-A896-585BC23103E4"
+  ],
+  "id" : "582471CE-B513-4F03-8443-EBDDDE454FE1",
+  "modifiedDate" : "2026-12-27T10:18:46Z",
+  "pathType" : 0,
+  "preferredFilename" : "test (5)",
+  "title" : "test (5)",
+  "version" : "1.0"
+}
