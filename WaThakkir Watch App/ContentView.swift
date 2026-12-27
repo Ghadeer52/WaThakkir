@@ -7,15 +7,21 @@
 
 import SwiftUI
 
+/// Root view of the watch app. Shows setup or the prayer flow,
+/// and forces a right-to-left layout for Arabic.
 struct ContentView: View {
+    @State private var viewModel = AppViewModel()
+    @State private var flow = PrayerFlowViewModel()
+
     var body: some View {
-        VStack {
-            Image(systemName: "globe.")
-                .imageScale(.large)
-                .foregroundStyle(.tint)
-            Text("Hello, world!")
+        NavigationStack {
+            if viewModel.isSetUp {
+                PrayerFlowView(flow: flow)
+            } else {
+                SetupView()
+            }
         }
-        .padding()
+        .environment(\.layoutDirection, .rightToLeft)
     }
 }
 
