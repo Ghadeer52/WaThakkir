@@ -1,17 +1,14 @@
-//
-//  ContentView.swift
-//  WaThakkir
-//
-//  Created by Ghadeer on 20/12/2026.
-//
-
 import SwiftUI
 
 struct ContentView: View {
     var body: some View {
-
+        ZStack(alignment: .topTrailing) {
+            SkyBackground(palette: .isha)
+            SettingsButton().padding()
         }
+        
     }
+}
 
 
 #Preview {

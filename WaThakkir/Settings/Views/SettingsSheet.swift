@@ -16,9 +16,13 @@ struct SettingsSheet: View {
 
                     if vm.useAutoLocation {
                         LabeledContent("المدينة") {
-                            HStack(spacing: 6) {
-                                Image(systemName: "location.fill")
-                                Text(vm.cityName)
+                            if vm.isLocating {
+                                ProgressView()          // ⏳ يدوّر
+                            } else {
+                                HStack(spacing: 6) {
+                                    Image(systemName: "location.fill")
+                                    Text(vm.cityName)
+                                }
                             }
                         }
                     } else {
@@ -34,9 +38,13 @@ struct SettingsSheet: View {
                         ForEach(Madhab.allCases) { Text($0.title).tag($0) }
                     }
                 } footer: {
-                    Text(vm.useAutoLocation
-                         ? "يُستخدم موقعك لحساب أوقات الصلاة فقط"
-                         : "تُحسب أوقات الصلاة حسب المدينة المختارة")
+                    if vm.locationDenied {
+                        Text("ما قدرنا نحدد موقعك. اختر مدينتك من القائمة")
+                    } else {
+                        Text(vm.useAutoLocation
+                             ? "يُستخدم موقعك لحساب أوقات الصلاة فقط"
+                             : "تُحسب أوقات الصلاة حسب المدينة المختارة")
+                    }
                 }
 
                 // MARK: - معلوماتي
@@ -67,6 +75,12 @@ struct SettingsSheet: View {
             .scrollContentBackground(.hidden)
             .navigationTitle("الإعدادات")
             .navigationBarTitleDisplayMode(.inline)
+            .task {
+                await vm.updateLocation()
+            }
+            .onChange(of: vm.useAutoLocation) { _, isOn in
+                if isOn { Task { await vm.updateLocation() } }   
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button { dismiss() } label: {

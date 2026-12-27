@@ -3,7 +3,7 @@ import Observation
 
 @Observable
 final class SettingsViewModel {
-    // نسخة مؤقتة من الإعدادات (تتعدل في الشيت)
+    // نسخة مؤقتة من الإعدادات
     var useAutoLocation: Bool
     var cityName: String
     var cityLatitude: Double
@@ -12,10 +12,14 @@ final class SettingsViewModel {
     var gender: Gender
     var prayerPosture: PrayerPosture
     var snoozeMinutes: Int
+    var isLocating = false        // جاري تحديد الموقع؟
+    var locationDenied = false    // رفض الإذن؟
+
+    @ObservationIgnored private let locationService = LocationService()
 
     private let defaults = UserDefaults.standard
 
-    // ١. لما ينفتح الشيت: نقرا المحفوظ (أو القيم الافتراضية)
+    // القيم الافتراضية
     init() {
         useAutoLocation = defaults.object(forKey: SettingsKeys.useAutoLocation) as? Bool ?? true
         cityName        = defaults.string(forKey: SettingsKeys.cityName) ?? "الرياض"
@@ -27,14 +31,27 @@ final class SettingsViewModel {
         snoozeMinutes   = defaults.object(forKey: SettingsKeys.snoozeMinutes) as? Int ?? Snooze.defaultMinutes
     }
 
-    // ٢. لما يختار مدينة
     func select(_ city: City) {
         cityName      = city.name
         cityLatitude  = city.latitude
         cityLongitude = city.longitude
     }
+    func updateLocation() async {
+        guard useAutoLocation else { return }
+        isLocating = true
+        defer { isLocating = false }
 
-    // ٣. لما يضغط ✓: نحفظ كل شي
+        do {
+            let city = try await locationService.currentCity()
+            select(city)
+            locationDenied = false
+        } catch {
+            useAutoLocation = false
+            locationDenied = true 
+        }
+    }
+
+    // نحفظ كل شي
     func save() {
         defaults.set(useAutoLocation,         forKey: SettingsKeys.useAutoLocation)
         defaults.set(cityName,                forKey: SettingsKeys.cityName)
