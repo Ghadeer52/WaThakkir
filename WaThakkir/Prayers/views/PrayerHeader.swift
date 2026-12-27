@@ -1,4 +1,5 @@
 import SwiftUI
+import CoreText
 
 // MARK: - Prayer Header
 
@@ -8,25 +9,61 @@ struct PrayerHeader: View {
     let compact: Bool
     let onSettings: (() -> Void)?
 
+    // MARK: - Uthmanic Quran Font
+
+    private static let titleFont: Font = {
+
+        guard let url = Bundle.main.url(
+            forResource: "UthmanicHafs1Ver18",
+            withExtension: "ttf"
+        ) else {
+
+            print("Missing UthmanicHafs1Ver18.ttf in the WaThakkir app target.")
+
+            return .custom(
+                "GeezaPro",
+                fixedSize: 30
+            )
+        }
+
+        CTFontManagerRegisterFontsForURL(
+            url as CFURL,
+            .process,
+            nil
+        )
+
+        return .custom(
+            "KFGQPCHAFSUthmanicScript-Regula",
+            fixedSize: 38
+        )
+    }()
+
     // MARK: - Header Layout
 
     var body: some View {
 
         VStack(
             alignment: .leading,
-            spacing: compact ? 12 : 24
+            spacing: compact ? 16 : 28
         ) {
 
-            HStack {
+            // MARK: - Main Header
 
-                // MARK: - App Title and Hijri Date
+            VStack(
+                alignment: .leading,
+                spacing: 6
+            ) {
 
-                VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .center) {
 
-                    Text("وذكر")
-                        .font(
-                            .custom("GeezaPro-Bold", size: 28)
-                        )
+                    // MARK: - App Title
+
+                    Text(verbatim: "وَذَكِّرۡ")
+                        .font(Self.titleFont)
+                        .fixedSize()
+                        .frame(height: 46)
+                        .contentShape(Rectangle())
+                        .accessibilityLabel("وذكر")
                         #if DEBUG
                         .contextMenu {
 
@@ -77,6 +114,7 @@ struct PrayerHeader: View {
                             // Transition Testing
 
                             Button("الانتقال إلى العصر") {
+
                                 model.simulate(
                                     14, 30,
                                     advance: 30
@@ -86,6 +124,7 @@ struct PrayerHeader: View {
                             // Midnight Testing
 
                             Button("منتصف الليل") {
+
                                 model.simulate(
                                     23, 57,
                                     advance: 4
@@ -94,38 +133,47 @@ struct PrayerHeader: View {
                         }
                         #endif
 
-                    Text(model.dateText)
-                        .font(
-                            .custom("GeezaPro", size: 14)
-                        )
-                        .opacity(0.88)
-                }
+                    Spacer()
 
-                Spacer()
+                    // MARK: - Settings or Demo Clock
 
-                // MARK: - Settings or Demo Clock
+                    #if DEBUG
 
-                #if DEBUG
+                    if model.timeline != nil {
+                        demoClock
+                    } else {
+                        settings
+                    }
 
-                if model.timeline != nil {
-                    demoClock
-                } else {
+                    #else
+
                     settings
+
+                    #endif
                 }
 
-                #else
+                // MARK: - Hijri Date
 
-                settings
-
-                #endif
+                Text(model.dateText)
+                    .font(
+                        .custom(
+                            "GeezaPro",
+                            size: 14
+                        )
+                    )
+                    .foregroundStyle(
+                        .white.opacity(0.88)
+                    )
             }
+
+            // MARK: - Prayer Section
 
             VStack(
                 alignment: .leading,
                 spacing: compact ? 6 : 10
             ) {
 
-                // MARK: - Demo Timeline
+                // Demo Timeline
 
                 #if DEBUG
 
@@ -138,11 +186,14 @@ struct PrayerHeader: View {
 
                 #endif
 
-                // MARK: - Section Title
+                // Section Title
 
                 Text(model.tab.title)
                     .font(
-                        .custom("GeezaPro-Bold", size: 20)
+                        .custom(
+                            "GeezaPro-Bold",
+                            size: 20
+                        )
                     )
                     .accessibilityAddTraits(.isHeader)
             }
@@ -153,31 +204,49 @@ struct PrayerHeader: View {
         .padding(.bottom, compact ? 10 : 18)
     }
 
+    // MARK: - Settings Icon
+
+    private var settingsIcon: some View {
+
+        Image(systemName: "gearshape")
+            .font(
+                .system(
+                    size: 22,
+                    weight: .regular
+                )
+            )
+            .foregroundStyle(.white)
+            .frame(width: 46, height: 46)
+            .background(
+                .black.opacity(0.17),
+                in: Circle()
+            )
+            .overlay(
+                Circle()
+                    .strokeBorder(
+                        .white.opacity(0.35)
+                    )
+            )
+    }
+
     // MARK: - Settings Button
 
+    @ViewBuilder
     private var settings: some View {
 
-        Button {
+        if let onSettings {
 
-            onSettings?()
+            Button(action: onSettings) {
+                settingsIcon
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("الإعدادات")
 
-        } label: {
+        } else {
 
-            Image(systemName: "gearshape")
-                .font(.system(size: 22))
-                .frame(width: 46, height: 46)
-                .background(
-                    .black.opacity(0.17),
-                    in: Circle()
-                )
-                .overlay(
-                    Circle()
-                        .strokeBorder(.white.opacity(0.35))
-                )
+            settingsIcon
+                .accessibilityHidden(true)
         }
-        .buttonStyle(.plain)
-        .disabled(onSettings == nil)
-        .accessibilityLabel("الإعدادات")
     }
 
     // MARK: - Demo Mode
@@ -199,7 +268,10 @@ struct PrayerHeader: View {
 
         HStack(spacing: 10) {
 
-            VStack(alignment: .trailing, spacing: 2) {
+            VStack(
+                alignment: .trailing,
+                spacing: 2
+            ) {
 
                 Text("عرض تجريبي")
                     .font(.caption)
@@ -235,7 +307,9 @@ struct PrayerHeader: View {
                     )
                     .overlay(
                         Circle()
-                            .strokeBorder(.white.opacity(0.35))
+                            .strokeBorder(
+                                .white.opacity(0.35)
+                            )
                     )
             }
             .buttonStyle(.plain)
@@ -288,7 +362,6 @@ struct PrayerHeader: View {
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
             .accessibilityLabel(
                 model.isPlaying
                     ? "إيقاف مؤقت"
@@ -346,7 +419,10 @@ struct PrayerHeader: View {
         }
         .buttonStyle(.plain)
         .font(
-            .system(size: 15, weight: .semibold)
+            .system(
+                size: 15,
+                weight: .semibold
+            )
         )
         .padding(.vertical, 2)
         .background(

@@ -96,31 +96,56 @@ struct PrayerPage: View {
         _ entries: [PrayerEntry]
     ) -> some View {
 
-        ScrollView(.vertical, showsIndicators: false) {
+        GeometryReader { proxy in
 
-            VStack(spacing: compact ? 8 : 10) {
+            // MARK: - Responsive Design Scale
 
-                ForEach(entries) { entry in
+            let scale = min(
+                max(proxy.size.width, 308),
+                440
+            ) / 440
 
-                    PrayerCard(
-                        name: entry.prayer.name,
-                        time: model.time(entry),
-                        state: model.state(entry),
-                        compact: compact
-                    ) {
-                        model.tap(entry)
+            ScrollView(
+                .vertical,
+                showsIndicators: false
+            ) {
+
+                VStack(
+                    spacing: (compact ? 9 : 10.5) * scale
+                ) {
+
+                    ForEach(entries) { entry in
+
+                        PrayerCard(
+                            name: entry.prayer.name,
+                            time: model.time(entry),
+                            state: model.state(entry),
+                            scale: scale
+                        ) {
+                            model.tap(entry)
+                        }
                     }
                 }
+
+                // MARK: - Card Width and Alignment
+
+                .frame(width: 396 * scale)
+                .frame(maxWidth: .infinity)
+
+                // MARK: - Expansion Animation
+
+                .animation(
+                    reduceMotion
+                        ? nil
+                        : .easeInOut(duration: 0.45),
+                    value: model.next?.id
+                )
             }
-            .padding(.horizontal, 20)
-            .animation(
-                reduceMotion
-                    ? nil
-                    : .easeInOut(duration: 0.45),
-                value: model.next?.id
+            .scrollBounceBehavior(.basedOnSize)
+            .environment(
+                \.layoutDirection,
+                .rightToLeft
             )
         }
-        .scrollBounceBehavior(.basedOnSize)
-        .environment(\.layoutDirection, .rightToLeft)
     }
 }

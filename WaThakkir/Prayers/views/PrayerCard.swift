@@ -7,7 +7,7 @@ struct PrayerCard: View {
     let name: String
     let time: String
     let state: PrayerState
-    let compact: Bool
+    let scale: CGFloat
     let action: () -> Void
 
     // MARK: - Colors
@@ -33,64 +33,106 @@ struct PrayerCard: View {
 
     var body: some View {
 
-        let shape = RoundedRectangle(
-            cornerRadius: 22,
-            style: .continuous
-        )
-
         let expanded = countdown != nil
+
+        let shape = RoundedRectangle(
+            cornerRadius: 25 * scale,
+            style: .circular
+        )
 
         VStack(spacing: 0) {
 
             // MARK: - Prayer Information
 
-            HStack(spacing: 8) {
+            HStack(spacing: 0) {
 
                 Text(name)
-                    .font(.custom("GeezaPro-Bold", size: 21))
+                    .font(
+                        .custom(
+                            "GeezaPro-Bold",
+                            fixedSize: 23 * scale
+                        )
+                    )
                     .frame(
-                        minWidth: 60,
+                        width: expanded ? nil : 82 * scale,
                         alignment: .leading
+                    )
+                    .padding(
+                        .trailing,
+                        (expanded ? 20 : 12) * scale
                     )
 
                 Text(time)
-                    .font(.custom("GeezaPro", size: 16))
+                    .font(
+                        .custom(
+                            "GeezaPro",
+                            fixedSize: (expanded ? 22 : 18) * scale
+                        )
+                    )
 
-                Spacer(minLength: 0)
+                Spacer(minLength: 4)
 
                 indicator
             }
-            .lineLimit(1)
-            .minimumScaleFactor(0.75)
-            .frame(minHeight: compact ? 62 : 76)
+            .padding(.leading, 28 * scale)
+            .padding(.trailing, 43 * scale - 22)
+            .padding(.top, expanded ? 9 * scale : 0)
+            .frame(
+                height: (expanded ? 90 : 86) * scale
+            )
 
             // MARK: - Expanded Countdown
 
             if let countdown {
 
-                VStack(spacing: 1) {
+                VStack(spacing: 0) {
+
+                    // Divider
 
                     Rectangle()
                         .fill(.white.opacity(0.24))
-                        .frame(height: 1)
+                        .frame(height: scale)
 
-                    Text(countdown)
-                        .font(
-                            .custom("GeezaPro-Bold", size: 32)
-                        )
-                        .padding(.top, compact ? 4 : 10)
+                    // Countdown Information
 
-                    Text("متبقي على صلاة \(name)")
-                        .font(
-                            .custom("GeezaPro", size: 14)
-                        )
+                    HStack(spacing: 0) {
+
+                        Text("باقي على الأذان")
+                            .font(
+                                .custom(
+                                    "GeezaPro",
+                                    fixedSize: 19 * scale
+                                )
+                            )
+                            .foregroundStyle(
+                                .white.opacity(0.9)
+                            )
+
+                        Spacer(minLength: 8)
+
+                        Text(countdown)
+                            .font(
+                                .custom(
+                                    "GeezaPro-Bold",
+                                    fixedSize: 33 * scale
+                                )
+                            )
+                            .foregroundStyle(gold)
+                    }
+                    .padding(.bottom, 8 * scale)
+                    .frame(height: 89 * scale)
                 }
-                .padding(.bottom, compact ? 6 : 12)
+                .padding(.leading, 28 * scale)
+                .padding(.trailing, 32 * scale)
                 .transition(.opacity)
             }
         }
-        .padding(.horizontal, compact ? 14 : 20)
-        .foregroundStyle(expanded ? gold : Color.white)
+        .lineLimit(1)
+        .minimumScaleFactor(0.75)
+        .environment(\.layoutDirection, .rightToLeft)
+        .foregroundStyle(
+            expanded ? gold : Color.white
+        )
         .background(
             expanded
                 ? Color.white.opacity(0.23)
@@ -109,6 +151,8 @@ struct PrayerCard: View {
     @ViewBuilder
     private var indicator: some View {
 
+        let diameter = 40 * scale
+
         switch state {
 
         // MARK: - Future Prayer
@@ -118,18 +162,70 @@ struct PrayerCard: View {
             Circle()
                 .strokeBorder(
                     .white.opacity(0.55),
-                    lineWidth: 2
+                    lineWidth: 2.3 * scale
                 )
-                .frame(width: 35, height: 35)
+                .frame(
+                    width: diameter,
+                    height: diameter
+                )
+                .frame(width: 44, height: 44)
 
         // MARK: - Upcoming Prayer
 
         case .upcoming:
 
-            Image(systemName: "clock")
-                .font(
-                    .system(size: 35, weight: .light)
+            ZStack {
+
+                Circle()
+                    .strokeBorder(
+                        gold,
+                        lineWidth: 2.3 * scale
+                    )
+
+                // Custom Clock Hands
+
+                Path { hands in
+
+                    hands.move(
+                        to: CGPoint(
+                            x: 20 * scale,
+                            y: 10 * scale
+                        )
+                    )
+
+                    hands.addLine(
+                        to: CGPoint(
+                            x: 20 * scale,
+                            y: 20 * scale
+                        )
+                    )
+
+                    hands.addLine(
+                        to: CGPoint(
+                            x: 27 * scale,
+                            y: 24 * scale
+                        )
+                    )
+                }
+                .stroke(
+                    gold,
+                    style: StrokeStyle(
+                        lineWidth: 2.2 * scale,
+                        lineCap: .round,
+                        lineJoin: .round
+                    )
                 )
+            }
+            .frame(
+                width: diameter,
+                height: diameter
+            )
+            .frame(width: 44, height: 44)
+            .environment(
+                \.layoutDirection,
+                .leftToRight
+            )
+            .accessibilityHidden(true)
 
         // MARK: - Unconfirmed Prayer
 
@@ -137,35 +233,54 @@ struct PrayerCard: View {
 
             Button(action: action) {
 
-                HStack(spacing: 10) {
+                HStack(spacing: 34 * scale - 22) {
 
                     Text("صليتها")
                         .font(
-                            .custom("GeezaPro-Bold", size: 14)
+                            .custom(
+                                "GeezaPro-Bold",
+                                fixedSize: 15 * scale
+                            )
                         )
-                        .foregroundStyle(.black.opacity(0.8))
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 5)
+                        .foregroundStyle(
+                            .black.opacity(0.8)
+                        )
+                        .frame(
+                            width: 76 * scale,
+                            height: 34 * scale
+                        )
                         .background(
                             .white.opacity(0.82),
                             in: Capsule()
                         )
 
                     Text("؟")
+                        .font(
+                            .system(
+                                size: 16 * scale,
+                                weight: .semibold
+                            )
+                        )
                         .foregroundStyle(gold)
-                        .frame(width: 35, height: 35)
+                        .frame(
+                            width: diameter,
+                            height: diameter
+                        )
                         .overlay(
                             Circle()
                                 .strokeBorder(
                                     gold,
                                     style: StrokeStyle(
-                                        lineWidth: 2,
-                                        dash: [4, 4]
+                                        lineWidth: 2.3 * scale,
+                                        dash: [
+                                            5 * scale,
+                                            5 * scale
+                                        ]
                                     )
                                 )
                         )
+                        .frame(width: 44, height: 44)
                 }
-                .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -179,7 +294,10 @@ struct PrayerCard: View {
 
                 Image(systemName: "checkmark")
                     .font(
-                        .system(size: 17, weight: .bold)
+                        .system(
+                            size: 18 * scale,
+                            weight: .bold
+                        )
                     )
                     .foregroundStyle(
                         Color(
@@ -188,18 +306,21 @@ struct PrayerCard: View {
                             blue: 0.43
                         )
                     )
-                    .frame(width: 35, height: 35)
-                    .background(.white, in: Circle())
                     .frame(
-                        width: 44,
-                        height: 44,
-                        alignment: .trailing
+                        width: 38 * scale,
+                        height: 38 * scale
                     )
+                    .background(.white, in: Circle())
+                    .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("تم تسجيل صلاة \(name)")
-            .accessibilityHint("اضغط لطلب إلغاء التسجيل")
+            .accessibilityLabel(
+                "تم تسجيل صلاة \(name)"
+            )
+            .accessibilityHint(
+                "اضغط لطلب إلغاء التسجيل"
+            )
         }
     }
 }
