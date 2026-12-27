@@ -1,0 +1,34 @@
+import SwiftUI
+
+struct SunGlow: View {
+    let progress: Double
+    
+    var intensity: Double = 0.35
+
+    var body: some View {
+        GeometryReader { geo in
+            let w = geo.size.width
+            let h = geo.size.height
+            let x = w * (0.1 + 0.8 * progress)               
+            let y = h * (0.12 - 0.12 * sin(.pi * progress))
+
+            Circle()
+                .fill(RadialGradient(
+                    colors: [
+                        .white.opacity(intensity),
+                        Color(red: 1, green: 0.9, blue: 0.7).opacity(intensity * 0.4),
+                        .clear
+                    ],
+                    center: .center, startRadius: 0, endRadius: w * 0.75))
+                .frame(width: w * 1.5, height: w * 1.5)
+                .blur(radius: 40)
+                .position(x: x, y: y)
+                .opacity(min(1, sin(.pi * progress) * 3))
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+        .environment(\.layoutDirection, .leftToRight)
+    }
+}
+
+#Preview { ZStack { SkyBackground(palette: .dhuhr); SunGlow(progress: 0.3) } }
