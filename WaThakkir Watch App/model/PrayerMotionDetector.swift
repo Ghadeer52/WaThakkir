@@ -4,8 +4,12 @@ import CoreML
 
 /// Runs the Create ML prayer model on live Apple Watch motion.
 ///
+/// The model says "Praying" in the 5-second windows with the takbir. The detector counts
+/// those windows (see TakbirCounter): a prayer is found once it has counted one less than
+/// the prayer's takbirs, or more.
+///
 /// How to use it from the session logic:
-///   let detector = PrayerMotionDetector()
+///   let detector = PrayerMotionDetector(prayer: .asr)
 ///   detector.onPrayerDetected = { time in /* start the 5-minute wait, then ask "Did you pray?" */ }
 ///   detector.start()   // when the prayer session starts (after the user taps Start)
 ///   detector.stop()    // when the session ends (prayer confirmed or 1 hour passed)
@@ -19,18 +23,18 @@ final class PrayerMotionDetector {
     private let windowSize = 100           // Prediction Window Size in Create ML (5 seconds)
 
     // MARK: Output
-    /// Called on the main thread when a prayer has ended: at least a minute of praying,
-    /// then the model stopped seeing it. The date is when the praying stopped.
-    /// It can be called again later in the session if he prays again.
+    /// Called on the main thread when the takbirs counted reach the prayer's number minus one.
+    /// The date is the time of the last "Praying" window. It can be called again later in the
+    /// session if he prays again (after two quiet minutes).
     var onPrayerDetected: ((Date) -> Void)?
 
-    /// Main thread. True while a prayer (a full minute of praying) is under way.
+    /// Main thread. True while the last "Praying" window was less than a minute ago.
     /// Read after the 5-minute wait: true means he is still praying.
     private(set) var isPrayingNow = false
 
-    /// Optional: for each 5-second window, its label, p(Praying), and whether a prayer
-    /// (a full minute of praying) is under way. Handy for a debug screen.
-    var onWindowResult: ((String, Double, Bool) -> Void)?
+    /// Optional: for each 5-second window, its label, p(Praying), and the takbirs counted so far.
+    /// Handy for a debug screen.
+    var onWindowResult: ((String, Double, Int) -> Void)?
 
     // MARK: Internals
     private let motion = CMMotionManager()
@@ -38,24 +42,26 @@ final class PrayerMotionDetector {
     private let model: MLModel
     private var stateIn: MLMultiArray?
     private var buffer: [[Double]] = []    // 9 values per sample
-    private var decider = PrayerEndDecider()
+    private var counter: TakbirCounter
 
     // Column names exactly as in the training CSVs, in the same order.
     private let featureNames = ["totalAccX", "totalAccY", "totalAccZ",
                                 "userAccX", "userAccY", "userAccZ",
                                 "rotX", "rotY", "rotZ"]
 
-    init() {
+    /// `prayer` decides how many takbirs are needed (Fajr 5, Maghrib 8, the others 11).
+    init(prayer: Prayer) {
         let config = MLModelConfiguration()
         // Xcode generates the `PrayerDetector` class from PrayerDetector.mlmodel
         model = try! PrayerDetector(configuration: config).model
+        counter = TakbirCounter(required: prayer.requiredTakbirs)
         queue.maxConcurrentOperationCount = 1
         resetState()
     }
 
     func start() {
         guard motion.isDeviceMotionAvailable else { return }
-        buffer.removeAll(); decider.reset(); resetState()
+        buffer.removeAll(); counter.reset(); resetState()
         motion.deviceMotionUpdateInterval = 1.0 / sampleRate
         motion.startDeviceMotionUpdates(to: queue) { [weak self] data, _ in
             guard let self, let d = data else { return }
@@ -72,10 +78,10 @@ final class PrayerMotionDetector {
 
     func stop() {
         motion.stopDeviceMotionUpdates()
-        // Clear on the motion queue, where `buffer` and `decider` are used.
+        // Clear on the motion queue, where `buffer` and `counter` are used.
         queue.addOperation { [weak self] in
             self?.buffer.removeAll()
-            self?.decider.reset()
+            self?.counter.reset()
         }
         isPrayingNow = false
     }
@@ -104,13 +110,14 @@ final class PrayerMotionDetector {
     }
 
     private func decide(isPraying: Bool, probability: Double) {
-        let ended = decider.add(isPraying: isPraying, windowEnd: Date())
-        let inPrayer = decider.inPrayer
+        let found = counter.add(isPraying: isPraying, windowEnd: Date())
+        let takbirs = counter.count
+        let stillPraying = counter.isPrayingNow
 
         DispatchQueue.main.async {
-            self.isPrayingNow = inPrayer
-            self.onWindowResult?(isPraying ? "Praying" : "NotPraying", probability, inPrayer)
-            if let ended { self.onPrayerDetected?(ended) }
+            self.isPrayingNow = stillPraying
+            self.onWindowResult?(isPraying ? "Praying" : "NotPraying", probability, takbirs)
+            if let found { self.onPrayerDetected?(found) }
         }
     }
 
