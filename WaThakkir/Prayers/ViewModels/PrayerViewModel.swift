@@ -35,7 +35,8 @@ final class PrayerViewModel {
  
     private let service = PrayerScheduleService()
  
-    private(set) var city: PrayerCity?
+    // Tells the watch which city to use.
+    private(set) var city: PrayerCity? { didSet { PhoneSync.shared.cityChanged(city) } }
     private(set) var loading = false
     private(set) var loadError: String?
  

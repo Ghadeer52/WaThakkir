@@ -50,6 +50,8 @@ struct SyncDayTimes: Codable, Equatable {
     var ishaStart: Date
     var ishaEnd: Date
 
+    // DayPrayerTimes exists on the watch only.
+    #if os(watchOS)
     var asPrayerTimes: DayPrayerTimes {
         DayPrayerTimes(windows: [
             .fajr:    PrayerWindow(start: fajrStart,    end: fajrEnd),
@@ -59,6 +61,7 @@ struct SyncDayTimes: Codable, Equatable {
             .isha:    PrayerWindow(start: ishaStart,    end: ishaEnd),
         ])
     }
+    #endif
 }
 
 /// Everything the watch needs from the iPhone setup.

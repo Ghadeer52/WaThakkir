@@ -70,6 +70,17 @@
 		6BF7F56730E136CE00F9052A /* WaThakkir-Watch-App-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "WaThakkir-Watch-App-Info.plist"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		FAEC62F730E2BCC20083C974 /* Exceptions for "WaThakkir Watch App" folder in "WaThakkir" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Models/PrayerStatus.swift,
+				Services/SyncMessages.swift,
+			);
+			target = 6BF7F40A30D7FA9700F9052A /* WaThakkir */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		6BF7F40C30D7FA9700F9052A /* WaThakkir */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
@@ -88,6 +99,9 @@
 		};
 		6BF7F42F30D7FA9900F9052A /* WaThakkir Watch App */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				FAEC62F730E2BCC20083C974 /* Exceptions for "WaThakkir Watch App" folder in "WaThakkir" target */,
+			);
 			path = "WaThakkir Watch App";
 			sourceTree = "<group>";
 		};
