@@ -127,9 +127,6 @@ struct SessionTests {
         flow.handle(.answer(yes: false, at(17)))
         #expect(flow.nextAskTime == at(32))
 
-        let effects = flow.handle(.answer(yes: true, at(20)))   // ignored: not asking right now
-        #expect(effects.isEmpty)
-
         flow.handle(.askTime(at(32)))
         let saved = flow.handle(.answer(yes: true, at(33)))
         #expect(saved.contains(.stopSession))
@@ -195,10 +192,11 @@ struct TimeEndTests {
         #expect(no.phase == .notConfirmed)
     }
 
+    /// Changed: only reminders stop at the next adhan. The question after a session cut by
+    /// the end of the time now waits for his answer (see PrayerFlowFixTests).
     @Test func nextPrayerDoesNotWait() {
         var flow = asr()
-        flow.handle(.tappedStart(at(125)))
-        flow.handle(.windowEnded(end))
+        flow.handle(.askTime(at(15)))
         flow.handle(.nextPrayerStarted(end))
         #expect(flow.phase == .notConfirmed)
     }

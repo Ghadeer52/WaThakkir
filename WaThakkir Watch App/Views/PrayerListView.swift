@@ -3,7 +3,7 @@ import SwiftUI
 /// Main screen: today's five prayers and how many are saved.
 struct PrayerListView: View {
     @Environment(PrayerViewModel.self) private var viewModel
-    @State private var showDidIPray = false
+    @State private var showTest = false
 
     var body: some View {
         ScrollView {
@@ -20,9 +20,12 @@ struct PrayerListView: View {
                     }
                 }
 
-                // Entry point until the watch face complication is added.
-                Button("هل صليت؟") { showDidIPray = true }
-                    .padding(.top, 8)
+                // Test menu: try the times, the flow and the model on the watch.
+                if PrayerViewModel.showDetectorDebug {
+                    Button("Test") { showTest = true }
+                        .font(.footnote)
+                        .padding(.top, 4)
+                }
             }
         }
         .toolbar {
@@ -31,8 +34,8 @@ struct PrayerListView: View {
                     .font(.footnote)
             }
         }
-        .sheet(isPresented: $showDidIPray) {
-            NavigationStack { DidIPrayView() }
+        .sheet(isPresented: $showTest) {
+            NavigationStack { TestView(isPresented: $showTest) }
         }
     }
 

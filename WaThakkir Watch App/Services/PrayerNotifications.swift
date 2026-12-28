@@ -62,23 +62,35 @@ enum PrayerNotifications {
         add(id(prayer, .start), content, at: date)
     }
 
-    static func scheduleAsk(for prayer: Prayer, reason: AskReason, at date: Date) {
-        let content = UNMutableNotificationContent()
-        content.title = String(localized: "صليت \(prayer.arabicName)؟")
-        if reason == .last { content.body = lastReminderLine(for: prayer) }
-        content.sound = .default
-        content.categoryIdentifier = askCategory
-        content.userInfo = ["prayer": prayer.rawValue]
-        add(id(prayer, .ask), content, at: date)
+    /// Most reminders kept for one prayer at a time (watchOS keeps 64 pending in all).
+    static let maxAsks = 13
+
+    /// Replaces this prayer's waiting reminders with `plan` (from `PrayerFlow.reminderPlan`).
+    static func scheduleAsks(for prayer: Prayer, _ plan: [(date: Date, reason: AskReason)]) {
+        // Only waiting ones: a reminder already on screen stays until he answers.
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: askIDs(prayer))
+        for (index, item) in plan.prefix(maxAsks).enumerated() {
+            let content = UNMutableNotificationContent()
+            content.title = String(localized: "صليت \(prayer.arabicName)؟")
+            if item.reason == .last { content.body = lastReminderLine(for: prayer) }
+            content.sound = .default
+            content.categoryIdentifier = askCategory
+            content.userInfo = ["prayer": prayer.rawValue]
+            add("\(id(prayer, .ask))-\(index)", content, at: item.date)
+        }
     }
 
     enum Kind: String { case start, ask }
 
     static func cancel(_ prayer: Prayer, _ kinds: [Kind] = [.start, .ask]) {
-        let ids = kinds.map { id(prayer, $0) }
+        let ids = kinds.flatMap { $0 == .ask ? askIDs(prayer) : [id(prayer, $0)] }
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: ids)
         center.removeDeliveredNotifications(withIdentifiers: ids)
+    }
+
+    private static func askIDs(_ prayer: Prayer) -> [String] {
+        [id(prayer, .ask)] + (0..<maxAsks).map { "\(id(prayer, .ask))-\($0)" }
     }
 
     // MARK: - Text

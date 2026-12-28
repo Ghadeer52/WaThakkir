@@ -42,6 +42,9 @@ struct SessionView: View {
                 Text(String(format: "p(Praying) %.2f · #%d", window.probability, window.number))
                     .font(.system(size: 10))
                     .foregroundStyle(.secondary)
+                Text(window.inPrayer ? "prayer under way" : "no prayer yet")
+                    .font(.system(size: 10))
+                    .foregroundStyle(.secondary)
             }
         }
         .environment(\.layoutDirection, .leftToRight)

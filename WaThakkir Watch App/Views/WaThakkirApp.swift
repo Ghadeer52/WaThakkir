@@ -13,6 +13,11 @@ struct WaThakkir_Watch_AppApp: App {
     /// true: fake times with no iPhone, to try the flow. false: the real app.
     private static let testWithoutPhone = true
 
+    /// true (only with `testWithoutPhone`): no prayer starts by itself, so nothing
+    /// interrupts while you test the model from the Test menu. false: the first fake
+    /// prayer starts one minute after launch, then the next ones, to try the whole flow.
+    private static let quietTest = true
+
     @State private var viewModel: PrayerViewModel
     private let sync: WatchSync?
     private let notificationActions = NotificationActions()
@@ -22,7 +27,10 @@ struct WaThakkir_Watch_AppApp: App {
 
         let viewModel: PrayerViewModel
         if Self.testWithoutPhone {
-            viewModel = PrayerViewModel(store: MockStore(fastTest: true))
+            let mock = MockStore(fastTest: true)
+            // A week away: every prayer stays "upcoming" and nothing rings.
+            if Self.quietTest { mock.restart(firstPrayerIn: 7 * 24 * 60 * 60) }
+            viewModel = PrayerViewModel(store: mock)
             sync = nil
         } else {
             let container = try! WatchPrayerStore.makeContainer()

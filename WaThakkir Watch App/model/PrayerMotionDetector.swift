@@ -17,14 +17,20 @@ final class PrayerMotionDetector {
     // MARK: Settings. These must match the Create ML training settings.
     private let sampleRate = 20.0          // Hz, same as the dataset
     private let windowSize = 100           // Prediction Window Size in Create ML (5 seconds)
-    private let decisionWindows = 24       // 24 windows x 5 s = the last 2 minutes
-    private let minPrayingWindows = 12     // "prayer" if at least half of them say Praying
 
     // MARK: Output
-    /// Called once per session, on the main thread, when a prayer is detected.
+    /// Called on the main thread when a prayer has ended: at least a minute of praying,
+    /// then the model stopped seeing it. The date is when the praying stopped.
+    /// It can be called again later in the session if he prays again.
     var onPrayerDetected: ((Date) -> Void)?
-    /// Optional: the latest label for each 5-second window, handy for a debug screen.
-    var onWindowResult: ((String, Double) -> Void)?
+
+    /// Main thread. True while a prayer (a full minute of praying) is under way.
+    /// Read after the 5-minute wait: true means he is still praying.
+    private(set) var isPrayingNow = false
+
+    /// Optional: for each 5-second window, its label, p(Praying), and whether a prayer
+    /// (a full minute of praying) is under way. Handy for a debug screen.
+    var onWindowResult: ((String, Double, Bool) -> Void)?
 
     // MARK: Internals
     private let motion = CMMotionManager()
@@ -32,8 +38,7 @@ final class PrayerMotionDetector {
     private let model: MLModel
     private var stateIn: MLMultiArray?
     private var buffer: [[Double]] = []    // 9 values per sample
-    private var recent: [Bool] = []        // last `decisionWindows` results: true = Praying
-    private var alreadyDetected = false
+    private var decider = PrayerEndDecider()
 
     // Column names exactly as in the training CSVs, in the same order.
     private let featureNames = ["totalAccX", "totalAccY", "totalAccZ",
@@ -50,7 +55,7 @@ final class PrayerMotionDetector {
 
     func start() {
         guard motion.isDeviceMotionAvailable else { return }
-        buffer.removeAll(); recent.removeAll(); alreadyDetected = false; resetState()
+        buffer.removeAll(); decider.reset(); resetState()
         motion.deviceMotionUpdateInterval = 1.0 / sampleRate
         motion.startDeviceMotionUpdates(to: queue) { [weak self] data, _ in
             guard let self, let d = data else { return }
@@ -67,7 +72,12 @@ final class PrayerMotionDetector {
 
     func stop() {
         motion.stopDeviceMotionUpdates()
-        buffer.removeAll(); recent.removeAll()
+        // Clear on the motion queue, where `buffer` and `decider` are used.
+        queue.addOperation { [weak self] in
+            self?.buffer.removeAll()
+            self?.decider.reset()
+        }
+        isPrayingNow = false
     }
 
     // MARK: Model
@@ -94,15 +104,13 @@ final class PrayerMotionDetector {
     }
 
     private func decide(isPraying: Bool, probability: Double) {
-        recent.append(isPraying)
-        if recent.count > decisionWindows { recent.removeFirst() }
-        let praying = recent.filter { $0 }.count
+        let ended = decider.add(isPraying: isPraying, windowEnd: Date())
+        let inPrayer = decider.inPrayer
 
-        DispatchQueue.main.async { self.onWindowResult?(isPraying ? "Praying" : "NotPraying", probability) }
-
-        if !alreadyDetected && recent.count == decisionWindows && praying >= minPrayingWindows {
-            alreadyDetected = true
-            DispatchQueue.main.async { self.onPrayerDetected?(Date()) }
+        DispatchQueue.main.async {
+            self.isPrayingNow = inPrayer
+            self.onWindowResult?(isPraying ? "Praying" : "NotPraying", probability, inPrayer)
+            if let ended { self.onPrayerDetected?(ended) }
         }
     }
 

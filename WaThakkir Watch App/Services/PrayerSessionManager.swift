@@ -80,13 +80,17 @@ extension PrayerSessionManager: WKExtendedRuntimeSessionDelegate {
     func extendedRuntimeSessionDidStart(_ session: WKExtendedRuntimeSession) {}
 
     func extendedRuntimeSessionWillExpire(_ session: WKExtendedRuntimeSession) {
-        DispatchQueue.main.async { self.end() }
+        DispatchQueue.main.async { if session === self.session { self.end() } }
     }
 
     /// Ended early by the system: treat it as ended and ask him, rather than guess.
     func extendedRuntimeSession(_ session: WKExtendedRuntimeSession,
                                 didInvalidateWith reason: WKExtendedRuntimeSessionInvalidationReason,
                                 error: Error?) {
-        DispatchQueue.main.async { self.end() }
+        // If this prints right after "I'm praying", the session never started
+        // (app not on screen, or the physical-therapy background mode is missing).
+        print("Session stopped: reason \(reason.rawValue), \(String(describing: error))")
+        // Only the current session: an old one we stopped ourselves reports here too.
+        DispatchQueue.main.async { if session === self.session { self.end() } }
     }
 }

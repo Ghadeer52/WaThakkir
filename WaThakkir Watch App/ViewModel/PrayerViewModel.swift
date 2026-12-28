@@ -183,6 +183,30 @@ final class PrayerViewModel {
         tick()
     }
 
+    // MARK: - Test screen
+
+    /// The test screen can restart the times only with the fake store (no iPhone).
+    var canRestartTimes: Bool { store is MockStore }
+
+    /// Test screen: starts again from zero, with the first prayer `seconds` from now.
+    func restartTest(firstPrayerIn seconds: TimeInterval) {
+        guard let mock = store as? MockStore else { return }
+        mock.restart(firstPrayerIn: seconds)
+
+        session.stop()
+        detector?.stop()
+        detector = nil
+        activePrayer = nil
+        graceTimer?.invalidate()
+        graceTimer = nil
+        justFinished = nil
+        reminderNotice = nil
+        for prayer in Prayer.allCases { PrayerNotifications.cancel(prayer) }
+
+        setUpDay(.now, keepProgress: false)
+        tick()
+    }
+
     /// A notification button was tapped (NotificationActions).
     func handleNotification(_ action: PrayerNotifications.Action, prayer: Prayer) {
         tick()
@@ -218,7 +242,11 @@ final class PrayerViewModel {
             break   // already scheduled in setUpDay
 
         case .scheduleAsk(let at, let reason):
-            PrayerNotifications.scheduleAsk(for: prayer, reason: reason, at: at)
+            // This reminder and all the ones after it, in case the app is asleep then.
+            // Ones already due were shown by the earlier plan, so they're left out.
+            guard let flow = flows[prayer] else { return }
+            let plan = flow.reminderPlan(first: at, reason: reason).filter { $0.date > .now }
+            PrayerNotifications.scheduleAsks(for: prayer, plan)
 
         case .cancelAsk:
             PrayerNotifications.cancel(prayer, [.ask])
@@ -236,7 +264,9 @@ final class PrayerViewModel {
         case .scheduleGrace(let at):
             graceTimer?.invalidate()
             graceTimer = Timer.scheduledTimer(withTimeInterval: max(0, at.timeIntervalSinceNow), repeats: false) { [weak self] _ in
-                self?.send(.graceElapsed(moreMotion: false, .now), to: prayer)
+                guard let self else { return }
+                let stillPraying = self.detector?.isPrayingNow ?? false
+                self.send(.graceElapsed(moreMotion: stillPraying, .now), to: prayer)
             }
 
         case .cancelGrace:
@@ -262,9 +292,9 @@ final class PrayerViewModel {
         newDetector.onPrayerDetected = { [weak self] time in
             self?.send(.liveEndDetected(time), to: prayer)
         }
-        newDetector.onWindowResult = { [weak self] label, probability in
+        newDetector.onWindowResult = { [weak self] label, probability, inPrayer in
             guard let self else { return }
-            self.lastWindow = DetectorWindow(label: label, probability: probability,
+            self.lastWindow = DetectorWindow(label: label, probability: probability, inPrayer: inPrayer,
                                              number: (self.lastWindow?.number ?? 0) + 1)
         }
         lastWindow = nil

@@ -170,6 +170,9 @@ struct PrayerFlow {
         // The next prayer doesn't wait: anything still open becomes "not confirmed".
         if case .nextPrayerStarted = event {
             guard !isFinal else { return [] }
+            // A question after the time ended waits for his answer. The end of a prayer's
+            // time is usually the next adhan, so without this the question is never seen.
+            if case .askingAfterTime = phase { return [] }
             return notConfirmed()
         }
 
@@ -188,6 +191,16 @@ struct PrayerFlow {
         }
 
         guard !isFinal else { return [] }
+
+        // "Yes, I prayed" always counts, even from an older notification he taps late.
+        // Without this, a "yes" that arrives while the flow isn't asking is lost.
+        // Not before the adhan: a notification left over from yesterday would count for today.
+        if case .answer(yes: true, let date) = event, phase != .upcoming {
+            if case .confirmingDetection(let at, _) = phase {
+                return complete(at: at, .detectedConfirmed)
+            }
+            return complete(at: date, .confirmedByUser)
+        }
 
         switch (phase, event) {
 
@@ -223,9 +236,11 @@ struct PrayerFlow {
             return [.scheduleGrace(date.addingTimeInterval(settings.graceAfterEnd))]
 
         case (.grace(let end, let since), .graceElapsed(let moreMotion, let date)):
+            // Still praying (a long prayer, or sunnah after the fard): wait again,
+            // so he's never buzzed in the middle of a prayer.
             if moreMotion {
-                phase = .tracking(since: since, nextAsk: afterInterval(date))
-                return []
+                phase = .grace(detectedEnd: date, since: since)
+                return [.scheduleGrace(date.addingTimeInterval(settings.graceAfterEnd))]
             }
             phase = .confirmingDetection(at: end, since: since)
             return [.askDetected(end)]
@@ -273,6 +288,32 @@ struct PrayerFlow {
         default:
             return []
         }
+    }
+
+    // MARK: - Reminders planned ahead
+
+    /// Every reminder still to come if he never answers: `first`, then the same rule as
+    /// `waitForNextReminder`. They are all scheduled at once, so they still come while
+    /// watchOS keeps the app asleep (background refresh is rationed and can be late).
+    func reminderPlan(first: Date, reason: AskReason, limit: Int = 12) -> [(date: Date, reason: AskReason)] {
+        var plan: [(date: Date, reason: AskReason)] = [(first, reason)]
+        guard reason == .reminder, settings.reminderInterval > 0 else { return plan }
+
+        let last = lastReminderTime
+        var date = first
+        while plan.count < limit {
+            let next = afterInterval(date)
+            if last.timeIntervalSince(next) >= settings.reminderInterval {
+                plan.append((next, .reminder))
+                date = next
+            } else {
+                if date < last { plan.append((last, .last)) }
+                return plan
+            }
+        }
+        // Too many to schedule (watchOS keeps 64 at most): always keep the last one.
+        if plan.last?.reason != .last, date < last { plan.append((last, .last)) }
+        return plan
     }
 
     // MARK: - Helpers

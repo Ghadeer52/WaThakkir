@@ -16,11 +16,19 @@ final class MockStore: PrayerStore {
 
     /// Fast test: the first prayer starts one minute after launch, each prayer's time
     /// lasts 40 minutes, and reminders come every 2 minutes. To try the flow in minutes.
-    private let fastStart: Date?
+    private var fastStart: Date?
 
     init(fastTest: Bool = false) {
         fastStart = fastTest ? Date.now.addingTimeInterval(60) : nil
         if fastTest { interval = 2 * 60 }
+    }
+
+    /// Starts the fast test again: forgets what was saved, and the first prayer
+    /// starts `seconds` from now. Used by the test screen on the watch.
+    func restart(firstPrayerIn seconds: TimeInterval) {
+        saved = [:]
+        fastStart = Date.now.addingTimeInterval(seconds)
+        interval = 2 * 60
     }
 
     func isSetUp() -> Bool { setUp }
