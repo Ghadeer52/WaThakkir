@@ -1,0 +1,5 @@
+SaudiCities.json is the unchanged json/cities.json from homaily/Saudi-Arabia-Regions-Cities-and-Districts.
+https://github.com/homaily/Saudi-Arabia-Regions-Cities-and-Districts
+Source data collected from maps.address.gov.sa. Archived, not updated.
+The dataset is distributed under GPL-2.0. See SaudiCities-LICENSE.txt.
+This is a locality directory, not a prayer timetable or an official KACST city list.
