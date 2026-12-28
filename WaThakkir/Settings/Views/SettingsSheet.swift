@@ -4,6 +4,7 @@ struct SettingsSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var vm = SettingsViewModel()
     @State private var showCities = false
+    @StateObject private var location = LocationService()
  
     private let gold = Color(.appYellow)
     var currentCity: String? = nil
@@ -46,9 +47,13 @@ struct SettingsSheet: View {
                         ForEach(Madhab.allCases) { Text($0.title).tag($0) }
                     }
                 } footer: {
-                    Text(vm.useAutoLocation
-                         ? "يُستخدم موقعك لحساب أوقات الصلاة فقط"
-                         : "تُحسب أوقات الصلاة حسب المدينة المختارة")
+                    if let error = location.errorMessage {
+                        Text(error)
+                    } else {
+                        Text(vm.useAutoLocation
+                             ? "يُستخدم موقعك لحساب أوقات الصلاة فقط"
+                             : "تُحسب أوقات الصلاة حسب المدينة المختارة")
+                    }
                 }
  
                 // MARK: - معلوماتي
@@ -76,6 +81,12 @@ struct SettingsSheet: View {
             .scrollContentBackground(.hidden)
             .navigationTitle("الإعدادات")
             .navigationBarTitleDisplayMode(.inline)
+            .onChange(of: vm.useAutoLocation) { _, isOn in
+                if isOn { location.requestLocation() }
+            }
+            .onChange(of: location.errorMessage) { _, error in
+                if error != nil { vm.useAutoLocation = false }
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button { dismiss() } label: {

@@ -13,7 +13,6 @@ enum Madhab: String, CaseIterable, Identifiable {
     }
 }
 
-
 enum PrayerPosture: String, CaseIterable, Identifiable {
     case standing, sitting
     var id: String { rawValue }
@@ -27,6 +26,6 @@ enum PrayerPosture: String, CaseIterable, Identifiable {
 
 enum Snooze {
     static let range = 5...60
-    static let step = 5         
+    static let step = 5
     static let defaultMinutes = 10
 }
