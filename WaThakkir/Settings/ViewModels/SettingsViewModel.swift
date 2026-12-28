@@ -9,13 +9,11 @@ final class SettingsViewModel {
     var cityLatitude: Double
     var cityLongitude: Double
     var madhab: Madhab
-    var gender: Gender
     var prayerPosture: PrayerPosture
     var snoozeMinutes: Int
-    var isLocating = false        // جاري تحديد الموقع؟
+    var isLocating = false
     var locationDenied = false    // رفض الإذن؟
 
-    @ObservationIgnored private let locationService = LocationService()
 
     private let defaults = UserDefaults.standard
 
@@ -26,7 +24,6 @@ final class SettingsViewModel {
         cityLatitude    = defaults.object(forKey: SettingsKeys.cityLatitude) as? Double ?? 24.71
         cityLongitude   = defaults.object(forKey: SettingsKeys.cityLongitude) as? Double ?? 46.67
         madhab          = Madhab(rawValue: defaults.string(forKey: SettingsKeys.madhab) ?? "") ?? .hanbali
-        gender          = Gender(rawValue: defaults.string(forKey: SettingsKeys.gender) ?? "") ?? .male
         prayerPosture   = PrayerPosture(rawValue: defaults.string(forKey: SettingsKeys.prayerPosture) ?? "") ?? .standing
         snoozeMinutes   = defaults.object(forKey: SettingsKeys.snoozeMinutes) as? Int ?? Snooze.defaultMinutes
     }
@@ -36,21 +33,6 @@ final class SettingsViewModel {
         cityLatitude  = city.latitude
         cityLongitude = city.longitude
     }
-    func updateLocation() async {
-        guard useAutoLocation else { return }
-        isLocating = true
-        defer { isLocating = false }
-
-        do {
-            let city = try await locationService.currentCity()
-            select(city)
-            locationDenied = false
-        } catch {
-            useAutoLocation = false
-            locationDenied = true 
-        }
-    }
-
     // نحفظ كل شي
     func save() {
         defaults.set(useAutoLocation,         forKey: SettingsKeys.useAutoLocation)
@@ -58,7 +40,6 @@ final class SettingsViewModel {
         defaults.set(cityLatitude,            forKey: SettingsKeys.cityLatitude)
         defaults.set(cityLongitude,           forKey: SettingsKeys.cityLongitude)
         defaults.set(madhab.rawValue,         forKey: SettingsKeys.madhab)
-        defaults.set(gender.rawValue,         forKey: SettingsKeys.gender)
         defaults.set(prayerPosture.rawValue,  forKey: SettingsKeys.prayerPosture)
         defaults.set(snoozeMinutes,           forKey: SettingsKeys.snoozeMinutes)
     }

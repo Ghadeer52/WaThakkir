@@ -26,12 +26,7 @@ struct SettingsSheet: View {
                             }
                         }
                     } else {
-                        NavigationLink {
-                            CityPickerView(selectedName: vm.cityName) { city in
-                                vm.select(city)
-                            }                        } label: {
-                            LabeledContent("المدينة", value: vm.cityName)
-                        }
+                        LabeledContent("المدينة", value: vm.cityName)
                     }
 
                     Picker("المذهب", selection: $vm.madhab) {
@@ -49,9 +44,6 @@ struct SettingsSheet: View {
 
                 // MARK: - معلوماتي
                 Section {
-                    Picker("الجنس", selection: $vm.gender) {
-                        ForEach(Gender.allCases) { Text($0.title).tag($0) }
-                    }
                     Picker("طريقة الصلاة", selection: $vm.prayerPosture) {
                         ForEach(PrayerPosture.allCases) { Text($0.title).tag($0) }
                     }
@@ -75,12 +67,6 @@ struct SettingsSheet: View {
             .scrollContentBackground(.hidden)
             .navigationTitle("الإعدادات")
             .navigationBarTitleDisplayMode(.inline)
-            .task {
-                await vm.updateLocation()
-            }
-            .onChange(of: vm.useAutoLocation) { _, isOn in
-                if isOn { Task { await vm.updateLocation() } }   
-            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button { dismiss() } label: {

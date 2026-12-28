@@ -13,11 +13,6 @@ enum Madhab: String, CaseIterable, Identifiable {
     }
 }
 
-enum Gender: String, CaseIterable, Identifiable {
-    case male, female
-    var id: String { rawValue }
-    var title: String { self == .male ? "ذكر" : "أنثى" }
-}
 
 enum PrayerPosture: String, CaseIterable, Identifiable {
     case standing, sitting

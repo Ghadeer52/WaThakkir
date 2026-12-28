@@ -6,7 +6,6 @@ enum SettingsKeys {
     static let cityLatitude    = "cityLatitude"
     static let cityLongitude   = "cityLongitude"
     static let madhab          = "madhab"
-    static let gender          = "gender"
     static let prayerPosture   = "prayerPosture"
     static let snoozeMinutes   = "snoozeMinutes"
 }
