@@ -1,11 +1,13 @@
 import SwiftUI
-
+ 
 struct SettingsSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var vm = SettingsViewModel()
-
+    @State private var showCities = false
+ 
     private let gold = Color(.appYellow)
-
+    var currentCity: String? = nil
+ 
     var body: some View {
         NavigationStack {
             Form {
@@ -13,35 +15,42 @@ struct SettingsSheet: View {
                 Section {
                     Toggle("تحديد الموقع تلقائياً", isOn: $vm.useAutoLocation)
                         .tint(gold)
-
+ 
                     if vm.useAutoLocation {
                         LabeledContent("المدينة") {
-                            if vm.isLocating {
-                                ProgressView()          // ⏳ يدوّر
-                            } else {
+                            if let currentCity {
                                 HStack(spacing: 6) {
                                     Image(systemName: "location.fill")
-                                    Text(vm.cityName)
+                                    Text(currentCity)
                                 }
+                            } else {
+                                ProgressView()
                             }
                         }
                     } else {
-                        LabeledContent("المدينة", value: vm.cityName)
+                        Button { showCities = true } label: {
+                            HStack {
+                                Text("المدينة")
+                                Spacer()
+                                Text(vm.cityName)
+                                    .foregroundStyle(.secondary)
+                                Image(systemName: "chevron.forward")
+                                    .font(.footnote.weight(.semibold))
+                                    .foregroundStyle(.tertiary)
+                            }
+                        }
+                        .foregroundStyle(.white)
                     }
-
+ 
                     Picker("المذهب", selection: $vm.madhab) {
                         ForEach(Madhab.allCases) { Text($0.title).tag($0) }
                     }
                 } footer: {
-                    if vm.locationDenied {
-                        Text("ما قدرنا نحدد موقعك. اختر مدينتك من القائمة")
-                    } else {
-                        Text(vm.useAutoLocation
-                             ? "يُستخدم موقعك لحساب أوقات الصلاة فقط"
-                             : "تُحسب أوقات الصلاة حسب المدينة المختارة")
-                    }
+                    Text(vm.useAutoLocation
+                         ? "يُستخدم موقعك لحساب أوقات الصلاة فقط"
+                         : "تُحسب أوقات الصلاة حسب المدينة المختارة")
                 }
-
+ 
                 // MARK: - معلوماتي
                 Section {
                     Picker("طريقة الصلاة", selection: $vm.prayerPosture) {
@@ -52,7 +61,7 @@ struct SettingsSheet: View {
                 } footer: {
                     Text("تساعد هذه المعلومات الساعة على التعرف على حركات صلاتك بدقة أكبر")
                 }
-
+ 
                 // MARK: - تذكير الصلاة
                 Section {
                     Stepper(value: $vm.snoozeMinutes, in: Snooze.range, step: Snooze.step) {
@@ -83,14 +92,22 @@ struct SettingsSheet: View {
                 }
             }
         }
+        .sheet(isPresented: $showCities) {
+            CityPickerView(selectedCityID: vm.cityChoice) { city in
+                vm.cityChoice = city.id
+            }
+            .environment(\.layoutDirection, .rightToLeft)
+            .preferredColorScheme(.dark)
+        }
         .environment(\.layoutDirection, .rightToLeft)  // ⬅️ عربي
         .presentationBackground(.ultraThinMaterial)
         .presentationDragIndicator(.visible)
     }
 }
-
+ 
 #Preview {
     SkyBackground(palette: .isha)
         .sheet(isPresented: .constant(true)) { SettingsSheet() }
         .preferredColorScheme(.dark)
 }
+ 

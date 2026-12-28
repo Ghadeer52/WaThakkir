@@ -249,12 +249,9 @@ struct CityPickerView: View {
                     placement: .cancellationAction
                 ) {
 
-                    Button("إغلاق") {
-
-                        dismiss()
+                    Button { dismiss() } label: {
+                        Image(systemName: "xmark")
                     }
-
-                    .foregroundStyle(gold)
                 }
             }
         }
@@ -270,8 +267,7 @@ struct CityPickerView: View {
         )
 
         .preferredColorScheme(.dark)
-
-        .tint(gold)
+        
     }
 
     // MARK: - City Row
