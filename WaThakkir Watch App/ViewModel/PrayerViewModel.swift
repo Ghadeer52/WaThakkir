@@ -35,7 +35,7 @@ final class PrayerViewModel {
     // MARK: - Inside
 
     /// Debug view only: the last 5-second window from the model. Turn the flag off to hide it.
-    static let showDetectorDebug = true
+    static let showDetectorDebug = false
 
     /// Identifies our background refresh, so `WaThakkirApp` can handle it with `.appRefresh(_:)`.
     static let refreshID = "PRAYER_TICK"

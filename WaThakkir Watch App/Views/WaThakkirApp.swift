@@ -11,7 +11,7 @@ import SwiftUI
 struct WaThakkir_Watch_AppApp: App {
 
     /// true: fake times with no iPhone, to try the flow. false: the real app.
-    private static let testWithoutPhone = true
+    private static let testWithoutPhone = false
 
     /// true (only with `testWithoutPhone`): no prayer starts by itself, so nothing
     /// interrupts while you test the model from the Test menu. false: the first fake
