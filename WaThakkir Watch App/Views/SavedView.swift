@@ -1,0 +1,51 @@
+import SwiftUI
+
+/// Confirmation screen: closes the ring, then shows an animated checkmark.
+/// Tap, or wait a few seconds, to go back to the main screen.
+/// The success haptic is played by PrayerViewModel when the prayer is saved.
+struct SavedView: View {
+    @Environment(PrayerViewModel.self) private var viewModel
+    let prayer: Prayer
+
+    @State private var progress: Double = 0
+    @State private var showCheck = false
+    @State private var bounce = 0
+
+    var body: some View {
+        ZStack {
+            ProgressRing(progress: progress)
+
+            VStack {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 44))
+                    .symbolEffect(.bounce, value: bounce)
+                    .scaleEffect(showCheck ? 1 : 0.3)
+                    .opacity(showCheck ? 1 : 0)
+
+                Text("صليت \(prayer.arabicName)")
+                    .font(.headline)
+                Text("تقبّل الله")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .contentShape(Circle())
+        .onTapGesture { viewModel.dismissFinished() }
+        .task {
+            withAnimation(.easeInOut(duration: 0.8)) {
+                progress = 1
+            }
+            try? await Task.sleep(for: .seconds(0.8))
+            guard !Task.isCancelled else { return }
+            withAnimation(.spring(duration: 0.5, bounce: 0.45)) {
+                showCheck = true
+            }
+            bounce += 1
+
+            try? await Task.sleep(for: .seconds(3))
+            guard !Task.isCancelled else { return }
+            viewModel.dismissFinished()
+        }
+        .appTitle()
+    }
+}

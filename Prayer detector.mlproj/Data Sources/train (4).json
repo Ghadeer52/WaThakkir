@@ -1,0 +1,132 @@
+{
+  "activityEntities" : [
+    "dataSourceTrainingStarted",
+    [
+      {
+        "createdDate" : "2026-12-27T08:36:11Z",
+        "event" : "dataSourceTrainingStarted",
+        "id" : "E5358880-BAF9-4843-BFF8-11476EE3B67F",
+        "subtitle" : "Prayer detector 11",
+        "title" : "Used By"
+      }
+    ],
+    "dataSourceCreated",
+    [
+      {
+        "createdDate" : "2026-12-27T08:35:44Z",
+        "event" : "dataSourceCreated",
+        "id" : "EBFE25F5-06C8-4A5E-A897-B8AF344CAF45",
+        "subtitle" : "train",
+        "title" : "Data Source Created"
+      }
+    ],
+    "dataSourceMetrics",
+    [
+      {
+        "createdDate" : "2026-12-27T08:36:11Z",
+        "event" : "dataSourceMetrics",
+        "id" : "A9512B25-289D-40DE-B2FF-0A3DA7C10A03",
+        "subtitle" : "2 Classes, 251 Items",
+        "title" : "Data Summary"
+      }
+    ]
+  ],
+  "createdDate" : "2026-12-27T08:35:44Z",
+  "dataPathRelativeToProjectURL" : "../../../Downloads/PrayerDetector_CreateML%204/train/",
+  "dataResult" : {
+    "classesCount" : 2,
+    "columnTypes" : [
+      "Double",
+      "Double",
+      "Double",
+      "Double",
+      "Double",
+      "Double",
+      "Double",
+      "Double",
+      "Double"
+    ],
+    "columnValues" : [
+      "2.02, 1.60, 1.81, 2.21, 2.29…",
+      "-0.85, -0.76, -1.20, -1.80, -2.07…",
+      "0.22, 0.14, 0.15, 0.18, 0.14…",
+      "0.87, 0.72, 0.73, 0.71, 0.59…",
+      "-0.24, -0.33, -0.38, -0.42, -0.45…",
+      "0.02, 0.06, 0.06, 0.06, 0.05…",
+      "0.02, 0.04, 0.04, 0.03, 0.03…",
+      "0.02, 0.06, 0.09, 0.06, 0.01…",
+      "0.13, 0.15, 0.14, 0.09, 0.01…"
+    ],
+    "columns" : [
+      "rotX",
+      "rotY",
+      "rotZ",
+      "totalAccX",
+      "totalAccY",
+      "totalAccZ",
+      "userAccX",
+      "userAccY",
+      "userAccZ"
+    ],
+    "createdDate" : "2026-12-27T08:35:44Z",
+    "dataAnalysis" : {
+      "classifierAnalysis" : {
+        "labelStats" : {
+          "NotPraying" : 155,
+          "Praying" : 96
+        }
+      },
+      "issues" : [
+        {
+          "description" : "2 classes found, including NotPraying, Praying",
+          "severity" : "debug"
+        },
+        {
+          "description" : "251 activity recording files found, automatically creating validation set",
+          "severity" : "good"
+        },
+        {
+          "description" : "Smallest class is \"Praying\" with 96 activity recording files",
+          "severity" : "debug"
+        },
+        {
+          "description" : "Largest class is \"NotPraying\" with 155 activity recording files",
+          "severity" : "debug"
+        },
+        {
+          "description" : "No features selected",
+          "severity" : "notReady"
+        }
+      ],
+      "objectDetectorAnalysis" : {
+        "details" : {
+
+        }
+      },
+      "summary" : {
+        "canUseValidation" : 1,
+        "classCount" : 2,
+        "sampleCount" : 251
+      }
+    },
+    "dataSourceID" : "5F10B568-DB57-4DA5-93F6-48692545E2EB",
+    "dataURL" : "file:///Users/ghadeer/Downloads/PrayerDetector_CreateML%204/train/",
+    "error" : {
+      "code" : 1000,
+      "domain" : "composer.error.domain",
+      "errorType" : "notReady",
+      "reason" : "No features selected"
+    },
+    "itemsCount" : 251
+  },
+  "dataURL" : "file:///Users/ghadeer/Downloads/PrayerDetector_CreateML%204/train/",
+  "experimentIDs" : [
+    "893FAFCA-F26F-469E-A468-7C42E790B928"
+  ],
+  "id" : "5F10B568-DB57-4DA5-93F6-48692545E2EB",
+  "modifiedDate" : "2026-12-27T08:55:13Z",
+  "pathType" : 0,
+  "preferredFilename" : "train (4)",
+  "title" : "train (4)",
+  "version" : "1.0"
+}

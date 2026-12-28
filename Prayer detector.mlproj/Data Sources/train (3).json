@@ -1,0 +1,237 @@
+{
+  "activityEntities" : [
+    "dataSourceMetrics",
+    [
+      {
+        "createdDate" : "2026-12-24T13:10:39Z",
+        "event" : "dataSourceMetrics",
+        "id" : "F361BD1A-E61A-4815-B950-1F28400A8E72",
+        "subtitle" : "2 Classes, 243 Items",
+        "title" : "Data Summary"
+      },
+      {
+        "createdDate" : "2026-12-24T13:12:39Z",
+        "event" : "dataSourceMetrics",
+        "id" : "7508E299-3C2D-4ED4-89F3-6E44FB1EFA99",
+        "subtitle" : "2 Classes, 243 Items",
+        "title" : "Data Summary"
+      },
+      {
+        "createdDate" : "2026-12-24T13:37:20Z",
+        "event" : "dataSourceMetrics",
+        "id" : "4853E570-85A9-46B6-9593-354ADA287637",
+        "subtitle" : "2 Classes, 243 Items",
+        "title" : "Data Summary"
+      },
+      {
+        "createdDate" : "2026-12-24T13:39:50Z",
+        "event" : "dataSourceMetrics",
+        "id" : "816FC775-A14A-40A5-8C99-F8B285DF7814",
+        "subtitle" : "2 Classes, 243 Items",
+        "title" : "Data Summary"
+      },
+      {
+        "createdDate" : "2026-12-24T13:41:22Z",
+        "event" : "dataSourceMetrics",
+        "id" : "C905EDD9-1F53-408E-8E84-4E65892A3CF3",
+        "subtitle" : "2 Classes, 243 Items",
+        "title" : "Data Summary"
+      },
+      {
+        "createdDate" : "2026-12-24T13:48:42Z",
+        "event" : "dataSourceMetrics",
+        "id" : "3560A220-07C6-42E4-B253-A43A50637565",
+        "subtitle" : "2 Classes, 243 Items",
+        "title" : "Data Summary"
+      },
+      {
+        "createdDate" : "2026-12-24T13:49:36Z",
+        "event" : "dataSourceMetrics",
+        "id" : "45C71223-2812-43C3-B43A-8BE21C558C47",
+        "subtitle" : "2 Classes, 243 Items",
+        "title" : "Data Summary"
+      },
+      {
+        "createdDate" : "2026-12-24T13:50:58Z",
+        "event" : "dataSourceMetrics",
+        "id" : "8C89C953-E036-4578-9498-4B6E853DDC80",
+        "subtitle" : "2 Classes, 243 Items",
+        "title" : "Data Summary"
+      }
+    ],
+    "dataSourceTrainingStarted",
+    [
+      {
+        "createdDate" : "2026-12-24T13:10:39Z",
+        "event" : "dataSourceTrainingStarted",
+        "id" : "C7B20B73-26A6-40E0-97EE-EDCAB3B58944",
+        "subtitle" : "Prayer detector 4",
+        "title" : "Used By"
+      },
+      {
+        "createdDate" : "2026-12-24T13:12:39Z",
+        "event" : "dataSourceTrainingStarted",
+        "id" : "BFC1D4DB-6736-4092-90DD-981BF6C8CFCA",
+        "subtitle" : "Prayer detector 5",
+        "title" : "Used By"
+      },
+      {
+        "createdDate" : "2026-12-24T13:37:20Z",
+        "event" : "dataSourceTrainingStarted",
+        "id" : "7F3ACEE1-4064-4012-9D40-EE3D4AAFAEAF",
+        "subtitle" : "Prayer detector 6",
+        "title" : "Used By"
+      },
+      {
+        "createdDate" : "2026-12-24T13:39:50Z",
+        "event" : "dataSourceTrainingStarted",
+        "id" : "F13D4D1D-7195-431A-BFD7-7D524CA3B766",
+        "subtitle" : "Prayer detector 7",
+        "title" : "Used By"
+      },
+      {
+        "createdDate" : "2026-12-24T13:41:22Z",
+        "event" : "dataSourceTrainingStarted",
+        "id" : "6BC9DF3E-EA0C-4F70-B1CD-CE7DE916E8A4",
+        "subtitle" : "Prayer detector 8",
+        "title" : "Used By"
+      },
+      {
+        "createdDate" : "2026-12-24T13:48:42Z",
+        "event" : "dataSourceTrainingStarted",
+        "id" : "E9760B79-D340-4212-9F68-52CC3DB1C196",
+        "subtitle" : "Prayer detector 9",
+        "title" : "Used By"
+      },
+      {
+        "createdDate" : "2026-12-24T13:49:36Z",
+        "event" : "dataSourceTrainingStarted",
+        "id" : "3DFDB4FF-B57C-4E42-8C35-A8AF8C193CB1",
+        "subtitle" : "Prayer detector 9 copy",
+        "title" : "Used By"
+      },
+      {
+        "createdDate" : "2026-12-24T13:50:58Z",
+        "event" : "dataSourceTrainingStarted",
+        "id" : "0F821591-3E31-42B9-8890-25E480DF0690",
+        "subtitle" : "Prayer detector 10",
+        "title" : "Used By"
+      }
+    ],
+    "dataSourceCreated",
+    [
+      {
+        "createdDate" : "2026-12-24T13:09:54Z",
+        "event" : "dataSourceCreated",
+        "id" : "1A22C4D5-62D4-4881-B821-BB323B84EFE2",
+        "subtitle" : "train",
+        "title" : "Data Source Created"
+      }
+    ]
+  ],
+  "createdDate" : "2026-12-24T13:09:54Z",
+  "dataPathRelativeToProjectURL" : "../../../Downloads/PrayerDetector_CreateML%203/train/",
+  "dataResult" : {
+    "classesCount" : 2,
+    "columnTypes" : [
+      "Double",
+      "Double",
+      "Double",
+      "Double",
+      "Double",
+      "Double",
+      "Double",
+      "Double",
+      "Double"
+    ],
+    "columnValues" : [
+      "-0.13, 0.15, 0.11, 0.16, 0.17…",
+      "-0.06, -0.19, -0.22, -0.19, -0.15…",
+      "-0.08, 0.17, 0.17, 0.17, 0.18…",
+      "1.00, 1.07, 1.07, 1.07, 1.08…",
+      "-0.30, -0.57, -0.70, -0.83, -0.91…",
+      "-0.17, -0.16, -0.19, -0.30, -0.38…",
+      "0.00, 0.01, 0.03, 0.04, 0.02…",
+      "0.00, 0.01, 0.01, 0.00, -0.01…",
+      "-0.00, -0.02, -0.05, -0.11, -0.20…"
+    ],
+    "columns" : [
+      "rotX",
+      "rotY",
+      "rotZ",
+      "totalAccX",
+      "totalAccY",
+      "totalAccZ",
+      "userAccX",
+      "userAccY",
+      "userAccZ"
+    ],
+    "createdDate" : "2026-12-24T13:09:54Z",
+    "dataAnalysis" : {
+      "classifierAnalysis" : {
+        "labelStats" : {
+          "NotPraying" : 155,
+          "Praying" : 88
+        }
+      },
+      "issues" : [
+        {
+          "description" : "2 classes found, including NotPraying, Praying",
+          "severity" : "debug"
+        },
+        {
+          "description" : "243 activity recording files found, automatically creating validation set",
+          "severity" : "good"
+        },
+        {
+          "description" : "Smallest class is \"Praying\" with 88 activity recording files",
+          "severity" : "debug"
+        },
+        {
+          "description" : "Largest class is \"NotPraying\" with 155 activity recording files",
+          "severity" : "debug"
+        },
+        {
+          "description" : "No features selected",
+          "severity" : "notReady"
+        }
+      ],
+      "objectDetectorAnalysis" : {
+        "details" : {
+
+        }
+      },
+      "summary" : {
+        "canUseValidation" : 1,
+        "classCount" : 2,
+        "sampleCount" : 243
+      }
+    },
+    "dataSourceID" : "75B877F3-7D1B-4702-9DF2-439B10A621A0",
+    "dataURL" : "file:///Users/ghadeer/Downloads/PrayerDetector_CreateML%203/train/",
+    "error" : {
+      "code" : 1000,
+      "domain" : "composer.error.domain",
+      "errorType" : "notReady",
+      "reason" : "No features selected"
+    },
+    "itemsCount" : 243
+  },
+  "dataURL" : "file:///Users/ghadeer/Downloads/PrayerDetector_CreateML%203/train/",
+  "experimentIDs" : [
+    "9BD2B290-9462-4CEB-BD7E-46C038CE0D6A",
+    "EA25AA32-3AF0-4C0A-8E14-0511C87B47FC",
+    "018F7613-5AB2-4808-A92E-E340EEFC4496",
+    "52CB14FD-999E-4C23-A742-158707A8179D",
+    "DA4AEDD9-CF56-4359-8759-BA3F7E8AF52F",
+    "2CDA77ED-45EE-4FAE-BF3E-278C76567B44",
+    "DD466DEC-8882-4682-9D4B-05B9B08D7253",
+    "6B004BD3-53F2-41D3-A9AA-E3DE7277632B"
+  ],
+  "id" : "75B877F3-7D1B-4702-9DF2-439B10A621A0",
+  "modifiedDate" : "2026-12-27T08:54:56Z",
+  "pathType" : 0,
+  "preferredFilename" : "train (3)",
+  "title" : "train (3)",
+  "version" : "1.0"
+}

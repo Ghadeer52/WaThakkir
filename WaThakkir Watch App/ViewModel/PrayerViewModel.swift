@@ -1,0 +1,348 @@
+//
+//  PrayerViewModel.swift
+//  WaThakkir
+//
+//  Created by WajenN on 16/07/1448 AH.
+//
+
+//  The only object the screens talk to (MVVM).
+//  Keeps one PrayerFlow per prayer today, turns time, model and button events into
+//  flow events, and carries out what the flow returns: notifications, session, saving.
+//
+
+import Foundation
+import Observation
+import WatchKit
+
+@Observable
+final class PrayerViewModel {
+
+    // MARK: - What the screens read
+
+    private(set) var screen: WatchScreen = .today
+    private(set) var flows: [Prayer: PrayerFlow] = [:]
+    private(set) var times: DayPrayerTimes?
+
+    /// A prayer was just saved on the watch: show the ✓ screen, then call `dismissFinished()`.
+    private(set) var justFinished: Prayer?
+
+    /// After "remind me later": show "I'll remind you in X minutes", then call `dismissReminderNotice()`.
+    private(set) var reminderNotice: ReminderNotice?
+
+    let session = PrayerSessionManager()
+    private(set) var activePrayer: Prayer?
+
+    // MARK: - Inside
+
+    /// Debug view only: the last 5-second window from the model. Turn the flag off to hide it.
+    static let showDetectorDebug = false
+
+    /// Identifies our background refresh, so `WaThakkirApp` can handle it with `.appRefresh(_:)`.
+    static let refreshID = "PRAYER_TICK"
+    private(set) var lastWindow: DetectorWindow?
+
+    private let store: PrayerStore
+    private var detector: PrayerMotionDetector?
+    private var graceTimer: Timer?
+    private var day: Date?
+    private var reloadPending = false
+
+    init(store: PrayerStore) {
+        self.store = store
+        session.onEnded = { [weak self] in
+            guard let self, let prayer = self.activePrayer else { return }
+            self.send(.sessionEnded(.now), to: prayer)
+        }
+    }
+
+    // MARK: - Time
+
+    /// Call when the app appears, every minute, and from background refresh.
+    func tick(now: Date = .now) {
+        let isNewDay = day.map { !Calendar.current.isDate($0, inSameDayAs: now) } ?? true
+        if isNewDay {
+            // Yesterday's open prayers (Isha) become "not confirmed" before the new day starts.
+            for prayer in Prayer.allCases { send(.nextPrayerStarted(now), to: prayer, now: now) }
+            setUpDay(now, keepProgress: false)
+        }
+
+        guard store.isSetUp(), let times else {
+            updateScreen(now)
+            return
+        }
+
+        // Fajr to Isha in order, so Asr's end is handled before Maghrib's adhan.
+        for prayer in Prayer.allCases {
+            guard let flow = flows[prayer], let start = times.windowStart(prayer) else { continue }
+
+            if now >= start, flow.phase == .upcoming {
+                send(.adhan(start), to: prayer, now: now)
+                // The earlier prayers don't wait anymore.
+                for earlier in Prayer.allCases where earlier.rawValue < prayer.rawValue {
+                    send(.nextPrayerStarted(now), to: earlier, now: now)
+                }
+            }
+            if now >= flow.windowEnd {
+                send(.windowEnded(now), to: prayer, now: now)
+            }
+            if let askTime = flows[prayer]?.nextAskTime, now >= askTime {
+                send(.askTime(now), to: prayer, now: now)
+            }
+        }
+        scheduleNextWake(now)
+        updateScreen(now)
+    }
+
+    /// Builds today's flows. With `keepProgress`, prayers already under way keep
+    /// where they are, so new settings never restart a prayer's reminders.
+    private func setUpDay(_ now: Date, keepProgress: Bool) {
+        day = now
+        times = store.times(for: now)
+        guard let times else {
+            flows = [:]
+            return
+        }
+
+        var settings = FlowSettings()
+        settings.reminderInterval = store.reminderInterval()
+
+        var fresh: [Prayer: PrayerFlow] = [:]
+        for prayer in Prayer.allCases {
+            guard let start = times.windowStart(prayer), let end = times.windowEnd(prayer) else { continue }
+
+            if keepProgress, let old = flows[prayer], old.phase != .upcoming {
+                fresh[prayer] = old
+                continue
+            }
+
+            var flow = PrayerFlow(prayer: prayer, windowEnd: end, settings: settings)
+            // The app was reopened during the day: put back what was saved.
+            if case .completed(let at, let source) = store.status(of: prayer, on: now) {
+                flow.restoreCompleted(at: at, source: source)
+            }
+            fresh[prayer] = flow
+
+            // Scheduled ahead, so the adhan alert comes even if the app isn't running.
+            if start > now, !flow.isFinal {
+                PrayerNotifications.scheduleStart(for: prayer, at: start)
+            }
+        }
+        flows = fresh
+    }
+
+    // MARK: - Buttons
+
+    /// "I'm praying", on the adhan screen or a reminder.
+    func tapStart(_ prayer: Prayer) {
+        send(.tappedStart(.now), to: prayer)
+    }
+
+    func remindLater(_ prayer: Prayer) {
+        send(.remindLater(.now), to: prayer)
+        reminderNotice = ReminderNotice(prayer: prayer, minutes: Int(store.reminderInterval() / 60))
+        updateScreen(.now)
+    }
+
+    func dismissReminderNotice() {
+        reminderNotice = nil
+        updateScreen(.now)
+    }
+
+    /// "Yes" or "no" on any "did you pray?" screen.
+    func answer(_ yes: Bool, for prayer: Prayer) {
+        send(.answer(yes: yes, .now), to: prayer)
+    }
+
+    /// Tapped a prayer on the home screen.
+    func tapInToday(_ prayer: Prayer) {
+        send(.tappedInToday(.now), to: prayer)
+    }
+
+    /// After the ✓ screen.
+    func dismissFinished() {
+        justFinished = nil
+        updateScreen(.now)
+    }
+
+    // MARK: - From outside
+
+    /// A ✓ saved on the iPhone arrived (WatchSync).
+    func savedOnPhone(_ prayer: Prayer, at date: Date) {
+        send(.savedOnPhone(date), to: prayer)
+    }
+
+    /// New settings or times from the iPhone (WatchSync).
+    /// Waits for a running session to end, so it never cuts a prayer in the middle.
+    func reloadDay() {
+        guard activePrayer == nil else {
+            reloadPending = true
+            return
+        }
+        reloadPending = false
+        setUpDay(.now, keepProgress: true)
+        tick()
+    }
+
+    // MARK: - Test screen
+
+    /// The test screen can restart the times only with the fake store (no iPhone).
+    var canRestartTimes: Bool { store is MockStore }
+
+    /// Test screen: starts again from zero, with the first prayer `seconds` from now.
+    func restartTest(firstPrayerIn seconds: TimeInterval) {
+        guard let mock = store as? MockStore else { return }
+        mock.restart(firstPrayerIn: seconds)
+
+        session.stop()
+        detector?.stop()
+        detector = nil
+        activePrayer = nil
+        graceTimer?.invalidate()
+        graceTimer = nil
+        justFinished = nil
+        reminderNotice = nil
+        for prayer in Prayer.allCases { PrayerNotifications.cancel(prayer) }
+
+        setUpDay(.now, keepProgress: false)
+        tick()
+    }
+
+    /// A notification button was tapped (NotificationActions).
+    func handleNotification(_ action: PrayerNotifications.Action, prayer: Prayer) {
+        tick()
+        switch action {
+        case .start: tapStart(prayer)
+        case .later: remindLater(prayer)
+        case .yes:   answer(true, for: prayer)
+        case .no:    answer(false, for: prayer)
+        }
+    }
+
+    // MARK: - Running the flow
+
+    func send(_ event: PrayerEvent, to prayer: Prayer, now: Date = .now) {
+        guard var flow = flows[prayer] else { return }
+        let wasCompleted = { if case .completed = flow.phase { true } else { false } }()
+
+        let effects = flow.handle(event)
+        flows[prayer] = flow
+        effects.forEach { run($0, for: prayer) }
+
+        // Saved on the watch: show the ✓ screen. Not for saves from the iPhone.
+        if !wasCompleted, case .completed(_, let source) = flow.phase, source != .fromPhone {
+            justFinished = prayer
+            WKInterfaceDevice.current().play(.success)
+        }
+        updateScreen(now)
+    }
+
+    private func run(_ effect: PrayerEffect, for prayer: Prayer) {
+        switch effect {
+        case .notifyStart:
+            break   // already scheduled in setUpDay
+
+        case .scheduleAsk(let at, let reason):
+            // This reminder and all the ones after it, in case the app is asleep then.
+            // Ones already due were shown by the earlier plan, so they're left out.
+            guard let flow = flows[prayer] else { return }
+            let plan = flow.reminderPlan(first: at, reason: reason).filter { $0.date > .now }
+            PrayerNotifications.scheduleAsks(for: prayer, plan)
+
+        case .cancelAsk:
+            PrayerNotifications.cancel(prayer, [.ask])
+
+        case .startSession:
+            startSession(for: prayer)
+
+        case .stopSession:
+            session.stop()
+            detector?.stop()
+            detector = nil
+            activePrayer = nil
+            if reloadPending { DispatchQueue.main.async { self.reloadDay() } }
+
+        case .scheduleGrace(let at):
+            graceTimer?.invalidate()
+            graceTimer = Timer.scheduledTimer(withTimeInterval: max(0, at.timeIntervalSinceNow), repeats: false) { [weak self] _ in
+                guard let self else { return }
+                let stillPraying = self.detector?.isPrayingNow ?? false
+                self.send(.graceElapsed(moreMotion: stillPraying, .now), to: prayer)
+            }
+
+        case .cancelGrace:
+            graceTimer?.invalidate()
+            graceTimer = nil
+
+        case .ask, .askDetected:
+            WKInterfaceDevice.current().play(.notification)
+
+        case .save(let status):
+            // `day`, not now: at midnight yesterday's Isha is saved under yesterday.
+            store.save(status, for: prayer, on: day ?? .now)   // the store sends it to the iPhone
+            if case .completed = status { PrayerNotifications.cancel(prayer) }
+        }
+    }
+
+    private func startSession(for prayer: Prayer) {
+        activePrayer = prayer
+        session.start()
+
+        // Both callbacks already arrive on the main thread.
+        let newDetector = PrayerMotionDetector()
+        newDetector.onPrayerDetected = { [weak self] time in
+            self?.send(.liveEndDetected(time), to: prayer)
+        }
+        newDetector.onWindowResult = { [weak self] label, probability, inPrayer in
+            guard let self else { return }
+            self.lastWindow = DetectorWindow(label: label, probability: probability, inPrayer: inPrayer,
+                                             number: (self.lastWindow?.number ?? 0) + 1)
+        }
+        lastWindow = nil
+        newDetector.start()
+        detector = newDetector
+    }
+
+    // MARK: - Helpers
+
+    /// Asks watchOS to wake the app at the next moment something can change.
+    private func scheduleNextWake(_ now: Date) {
+        var moments: [Date] = []
+        for (prayer, flow) in flows {
+            if let askTime = flow.nextAskTime { moments.append(askTime) }
+            if !flow.isFinal { moments.append(flow.windowEnd) }
+            if flow.phase == .upcoming, let start = times?.windowStart(prayer) { moments.append(start) }
+        }
+        guard let next = moments.filter({ $0 > now }).min() else { return }
+        WKApplication.shared().scheduleBackgroundRefresh(withPreferredDate: next,
+                                                         userInfo: Self.refreshID as NSString) { _ in }
+    }
+
+    private func updateScreen(_ now: Date) {
+        guard let times else {
+            screen = store.isSetUp() ? .today : .setupOnPhone
+            return
+        }
+        screen = WatchScreenResolver.resolve(isSetUp: store.isSetUp(),
+                                             times: times,
+                                             flows: flows,
+                                             justFinished: justFinished,
+                                             reminderNotice: reminderNotice,
+                                             now: now)
+    }
+
+    // MARK: - Home screen and watch-face button
+
+    var todayItems: [TodayItem] {
+        guard let times else { return [] }
+        return TodaySummary.items(times: times, flows: flows, now: .now)
+    }
+
+    var prayedCount: Int {
+        TodaySummary.prayedCount(flows)
+    }
+
+    func didIPray(now: Date = .now) -> DidIPrayAnswer {
+        guard let times else { return .noPrayerYet }
+        return TodaySummary.didIPray(times: times, flows: flows, now: now)
+    }
+}

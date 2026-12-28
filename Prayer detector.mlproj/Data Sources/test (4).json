@@ -1,0 +1,112 @@
+{
+  "activityEntities" : [
+    "dataSourceCreated",
+    [
+      {
+        "createdDate" : "2026-12-27T08:36:02Z",
+        "event" : "dataSourceCreated",
+        "id" : "B58FE9BE-7044-4ADA-BBC3-087300CD1C1F",
+        "subtitle" : "test",
+        "title" : "Data Source Created"
+      }
+    ]
+  ],
+  "createdDate" : "2026-12-27T08:36:02Z",
+  "dataPathRelativeToProjectURL" : "../../../Downloads/PrayerDetector_CreateML%204/test/",
+  "dataResult" : {
+    "classesCount" : 2,
+    "columnTypes" : [
+      "Double",
+      "Double",
+      "Double",
+      "Double",
+      "Double",
+      "Double",
+      "Double",
+      "Double",
+      "Double"
+    ],
+    "columnValues" : [
+      "-0.06, -0.07, -0.07, -0.07, -0.06…",
+      "-0.06, -0.06, -0.07, -0.06, -0.06…",
+      "0.09, 0.09, 0.09, 0.09, 0.09…",
+      "-0.49, -0.49, -0.49, -0.49, -0.49…",
+      "-0.48, -0.48, -0.48, -0.48, -0.47…",
+      "0.71, 0.71, 0.71, 0.71, 0.71…",
+      "0.00, -0.00, -0.00, -0.00, -0.00…",
+      "0.00, 0.00, -0.00, 0.00, 0.00…",
+      "0.00, -0.00, -0.00, 0.00, 0.00…"
+    ],
+    "columns" : [
+      "rotX",
+      "rotY",
+      "rotZ",
+      "totalAccX",
+      "totalAccY",
+      "totalAccZ",
+      "userAccX",
+      "userAccY",
+      "userAccZ"
+    ],
+    "createdDate" : "2026-12-27T08:36:02Z",
+    "dataAnalysis" : {
+      "classifierAnalysis" : {
+        "labelStats" : {
+          "NotPraying" : 34,
+          "Praying" : 12
+        }
+      },
+      "issues" : [
+        {
+          "description" : "2 classes found, including NotPraying, Praying",
+          "severity" : "debug"
+        },
+        {
+          "description" : "Less than 100 total activity recording files found - add more to improve model validation",
+          "severity" : "warning"
+        },
+        {
+          "description" : "Smallest class is \"Praying\" with 12 activity recording files",
+          "severity" : "debug"
+        },
+        {
+          "description" : "Largest class is \"NotPraying\" with 34 activity recording files",
+          "severity" : "debug"
+        },
+        {
+          "description" : "No features selected",
+          "severity" : "notReady"
+        }
+      ],
+      "objectDetectorAnalysis" : {
+        "details" : {
+
+        }
+      },
+      "summary" : {
+        "canUseValidation" : 0,
+        "classCount" : 2,
+        "sampleCount" : 46
+      }
+    },
+    "dataSourceID" : "2C3EFFC8-FA75-46F4-857B-06ACDEB200F0",
+    "dataURL" : "file:///Users/ghadeer/Downloads/PrayerDetector_CreateML%204/test/",
+    "error" : {
+      "code" : 1000,
+      "domain" : "composer.error.domain",
+      "errorType" : "notReady",
+      "reason" : "No features selected"
+    },
+    "itemsCount" : 46
+  },
+  "dataURL" : "file:///Users/ghadeer/Downloads/PrayerDetector_CreateML%204/test/",
+  "experimentIDs" : [
+    "893FAFCA-F26F-469E-A468-7C42E790B928"
+  ],
+  "id" : "2C3EFFC8-FA75-46F4-857B-06ACDEB200F0",
+  "modifiedDate" : "2026-12-27T08:55:02Z",
+  "pathType" : 0,
+  "preferredFilename" : "test (4)",
+  "title" : "test (4)",
+  "version" : "1.0"
+}

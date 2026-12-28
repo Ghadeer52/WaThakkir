@@ -1,0 +1,62 @@
+import SwiftUI
+
+/// Answers "Did I pray?" for the current (or last) prayer.
+struct DidIPrayView: View {
+    @Environment(PrayerViewModel.self) private var viewModel
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(spacing: 6) {
+            switch viewModel.didIPray() {
+            case .prayed(let prayer, let at):
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.title)
+                    .foregroundStyle(Color.gold)
+                Text("نعم")
+                    .font(.title)
+                Text("صليت \(prayer.arabicName) \(at.arabicTime)")
+                    .font(.footnote)
+                backButton
+
+            case .notYet(let prayer):
+                Image(systemName: "waveform")
+                    .font(.title2)
+                    .foregroundStyle(Color.gold)
+                Text("ما لاحظنا\nصلاة \(prayer.arabicName)")
+                    .font(.headline)
+                    .multilineTextAlignment(.center)
+                Button {
+                    viewModel.tapStart(prayer)
+                    dismiss()
+                } label: {
+                    Text("بصلي الآن")
+                        .foregroundStyle(.black)
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.white)
+
+            case .notConfirmed(let prayer):
+                // We never say "not prayed": we just couldn't confirm it.
+                Image(systemName: "circle")
+                    .font(.title2)
+                    .foregroundStyle(.secondary)
+                Text("ما قدرنا نأكد\nصلاة \(prayer.arabicName)")
+                    .font(.headline)
+                    .multilineTextAlignment(.center)
+                backButton
+
+            case .noPrayerYet:
+                Text("ما حان وقت\nصلاة بعد")
+                    .font(.headline)
+                    .multilineTextAlignment(.center)
+                backButton
+            }
+        }
+        .appTitle()
+    }
+
+    private var backButton: some View {
+        Button("رجوع") { dismiss() }
+    }
+}
