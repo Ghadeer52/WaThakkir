@@ -2,19 +2,24 @@
 //  PrayerEndDeciderTests.swift
 //  WaThakkir Watch AppTests
 //
-//  The model gives one label per 5-second window. A prayer is at least a minute
-//  (12 windows) of "Praying", and it ends after 30 seconds (6 windows) of "NotPraying".
+//  The model gives one label per 5-second window and mostly sees the prayer's movements.
+//  A whole prayer is counted when enough "Praying" windows (the takbīr included) fall
+//  inside the prayer's time: Fajr 4 in 2 min, Dhuhr/Asr/Isha 10 in 10 min, Maghrib 7 in 10 min.
 //
 
 import Foundation
 import Testing
 @testable import WaThakkir_Watch_App
 
-/// Feeds windows one by one, 5 seconds apart, and remembers when the prayer ended.
+/// Feeds windows one by one, 5 seconds apart, and remembers when a prayer was counted.
 private struct Run {
-    var decider = PrayerEndDecider()
+    var decider: PrayerEndDecider
     var windows = 0
-    var ended: Date?
+    var counted: Date?
+
+    init(_ prayer: Prayer) {
+        decider = PrayerEndDecider(rule: .rule(for: prayer))
+    }
 
     /// Window number `n` ends at `n * 5` seconds.
     static func time(_ window: Int) -> Date {
@@ -25,7 +30,7 @@ private struct Run {
         for isPraying in labels {
             windows += 1
             if let end = decider.add(isPraying: isPraying, windowEnd: Run.time(windows)) {
-                ended = end
+                counted = end
             }
         }
     }
@@ -36,87 +41,75 @@ private struct Run {
 
 struct PrayerEndDeciderTests {
 
-    @Test func scatteredPrayingWindowsAreNotAPrayer() {
-        var run = Run()
-        // Half the windows say Praying, but never a minute in a row.
-        for _ in 0..<20 { run.feed([true, false]) }
-        run.quiet(10)
-        #expect(run.ended == nil)
+    @Test func rulesMatchEachPrayer() {
+        #expect(PrayerRule.rule(for: .fajr) == PrayerRule(movements: 4, withinWindows: 24))
+        #expect(PrayerRule.rule(for: .maghrib) == PrayerRule(movements: 7, withinWindows: 120))
+        for prayer in [Prayer.dhuhr, .asr, .isha] {
+            #expect(PrayerRule.rule(for: prayer) == PrayerRule(movements: 10, withinWindows: 120))
+        }
+    }
+
+    @Test func fajrCountsFourMovementsInTwoMinutes() {
+        var run = Run(.fajr)
+        run.feed([true, false, false, true, false, false, true, false])
+        #expect(run.counted == nil)
+        #expect(run.decider.inPrayer)       // takbīr seen, still counting
+
+        run.feed([false, true])             // the 4th movement
+        #expect(run.counted == Run.time(10))
         #expect(!run.decider.inPrayer)
     }
 
-    @Test func clearlyLessThanAMinuteIsNotAPrayer() {
-        var run = Run()
-        run.praying(9)           // 45 seconds: too many wrong windows in the minute
-        run.quiet(10)
-        #expect(run.ended == nil)
+    @Test func fajrMovementsTooFarApartDoNotCount() {
+        var run = Run(.fajr)
+        // One movement every 40 seconds: never 4 inside 2 minutes.
+        for _ in 0..<10 { run.feed([true] + Array(repeating: false, count: 7)) }
+        #expect(run.counted == nil)
     }
 
-    @Test func aFullMinuteStartsAPrayer() {
-        var run = Run()
-        run.praying(11)
-        #expect(!run.decider.inPrayer)
-        run.praying(1)
-        #expect(run.decider.inPrayer)
-        #expect(run.ended == nil)    // still praying: nothing has ended
-    }
-
-    @Test func prayerEndsAfterThirtySecondsOfNotPraying() {
-        var run = Run()
-        run.praying(20)
-        run.quiet(5)
-        #expect(run.ended == nil)    // 25 seconds: could still be a pause
-        run.quiet(1)
-        #expect(run.ended == Run.time(20))   // the time the praying stopped
-        #expect(!run.decider.inPrayer)
-    }
-
-    @Test func oneOrTwoWrongWindowsInsideTheMinuteStillCount() {
-        var run = Run()
-        run.feed([true, true, false, true, true, true, false, true, true, true, true, true])
-        #expect(run.decider.inPrayer)
-    }
-
-    @Test func threeWrongWindowsInsideTheMinuteDoNot() {
-        var run = Run()
-        run.feed([true, false, true, true, false, true, true, true, false, true, true, true])
-        #expect(!run.decider.inPrayer)
-    }
-
-    @Test func shortPauseDuringPrayerDoesNotEndIt() {
-        var run = Run()
-        run.praying(15)
-        run.quiet(5)             // 25 seconds of stillness
-        run.praying(5)           // and he continues
-        #expect(run.ended == nil)
-        #expect(run.decider.inPrayer)
-
-        run.quiet(6)
-        #expect(run.ended == Run.time(25))
-    }
-
-    @Test func nextPrayerNeedsAFullMinuteAgain() {
-        var run = Run()
-        run.praying(14)
-        run.quiet(6)
-        #expect(run.ended != nil)
-
-        run.ended = nil
+    @Test func fourWindowPrayersNeedTenMovements() {
+        var run = Run(.asr)
         run.praying(9)
-        run.quiet(10)
-        #expect(run.ended == nil)    // only 45 seconds: not a prayer
+        #expect(run.counted == nil)
+        run.quiet(20)
+        run.praying(1)
+        #expect(run.counted == Run.time(30))
+    }
 
-        run.praying(12)
-        run.quiet(6)
-        #expect(run.ended != nil)
+    @Test func maghribNeedsSeven() {
+        var run = Run(.maghrib)
+        run.praying(6)
+        #expect(run.counted == nil)
+        run.praying(1)
+        #expect(run.counted != nil)
+    }
+
+    @Test func aSingleStrayMovementIsNotAPrayer() {
+        var run = Run(.dhuhr)
+        run.praying(1)
+        run.quiet(200)
+        #expect(run.counted == nil)
+        #expect(!run.decider.inPrayer)      // it aged out of the window
+    }
+
+    @Test func nextPrayerNeedsItsOwnCount() {
+        var run = Run(.fajr)
+        run.praying(4)
+        #expect(run.counted != nil)
+
+        run.counted = nil
+        run.praying(3)
+        #expect(run.counted == nil)         // the old movements were forgotten
+        run.praying(1)
+        #expect(run.counted != nil)
     }
 
     @Test func resetForgetsEverything() {
-        var run = Run()
-        run.praying(14)
+        var run = Run(.fajr)
+        run.praying(3)
         run.decider.reset()
         #expect(!run.decider.inPrayer)
-        run.quiet(10)
-        #expect(run.ended == nil)
+        run.praying(1)
+        #expect(run.counted == nil)
     }
 }
