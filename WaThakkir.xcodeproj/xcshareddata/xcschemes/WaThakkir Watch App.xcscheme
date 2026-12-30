@@ -59,6 +59,7 @@
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "6BF7F44330D7FA9A00F9052A"
                BuildableName = "WaThakkir Watch AppUITests.xctest"
+               BlueprintName = "WaThakkir Watch AppUITests"
                ReferencedContainer = "container:WaThakkir.xcodeproj">
             </BuildableReference>
          </TestableReference>
@@ -66,8 +67,8 @@
    </TestAction>
    <LaunchAction
       buildConfiguration = "Debug"
-      selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB"
-      selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
+      selectedDebuggerIdentifier = ""
+      selectedLauncherIdentifier = "Xcode.IDEFoundation.Launcher.PosixSpawn"
       launchStyle = "0"
       useCustomWorkingDirectory = "NO"
       ignoresPersistentStateOnLaunch = "NO"

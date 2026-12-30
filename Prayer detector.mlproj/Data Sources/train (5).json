@@ -1,0 +1,51 @@
+{
+  "activityEntities" : [
+    "dataSourceTrainingStarted",
+    [
+      {
+        "createdDate" : "2026-12-27T10:18:57Z",
+        "event" : "dataSourceTrainingStarted",
+        "id" : "3F93083F-ADAD-4ECA-AF8E-AB0AAEEA53EF",
+        "subtitle" : "Prayer detector 12",
+        "title" : "Used By"
+      }
+    ],
+    "dataSourceMetrics",
+    [
+      {
+        "createdDate" : "2026-12-27T10:18:57Z",
+        "event" : "dataSourceMetrics",
+        "id" : "07D22533-E596-472E-8D68-BE6FCF7737CA",
+        "subtitle" : "2 Classes, 571 Items",
+        "title" : "Data Summary"
+      }
+    ],
+    "dataSourceCreated",
+    [
+      {
+        "createdDate" : "2026-12-27T10:18:31Z",
+        "event" : "dataSourceCreated",
+        "id" : "4DA14D50-2E1F-4499-B0A3-79979A27DC41",
+        "subtitle" : "train",
+        "title" : "Data Source Created"
+      }
+    ]
+  ],
+  "createdDate" : "2026-12-27T10:18:31Z",
+  "dataPathRelativeToProjectURL" : "../../../Downloads/PrayerDetector_CreateML%205/train/",
+  "dataResult" : {
+    "createdDate" : "2026-12-27T10:18:31Z",
+    "dataSourceID" : "A5B5C025-CEDC-470B-A803-D3BF45457788",
+    "dataURL" : "file:///Users/ghadeer/Downloads/PrayerDetector_CreateML%205/train/"
+  },
+  "dataURL" : "file:///Users/ghadeer/Downloads/PrayerDetector_CreateML%205/train/",
+  "experimentIDs" : [
+    "807B6F8D-B75C-4509-A896-585BC23103E4"
+  ],
+  "id" : "A5B5C025-CEDC-470B-A803-D3BF45457788",
+  "modifiedDate" : "2026-12-27T10:18:57Z",
+  "pathType" : 0,
+  "preferredFilename" : "train (5)",
+  "title" : "train (5)",
+  "version" : "1.0"
+}
