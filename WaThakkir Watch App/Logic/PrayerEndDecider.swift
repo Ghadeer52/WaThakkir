@@ -2,64 +2,65 @@
 //  PrayerEndDecider.swift
 //  WaThakkir Watch App
 //
-//  Turns the model's 5-second labels into "a prayer just ended".
+//  Turns the model's 5-second labels into "a prayer was just prayed".
 //  Pure logic, so it can be tested without a watch (PrayerEndDeciderTests).
 //
-//  A prayer is one continuous block of at least a minute, so:
-//    - it starts when the last minute of windows is almost all "Praying"
-//    - it ends when the model has said "NotPraying" for a while after that
-//  A single wrong window in the middle doesn't break it.
+//  The model mostly sees the movements of the prayer (the takbīr and the like), not every
+//  second of it, so we don't wait for a continuous minute. Instead:
+//    - the first "Praying" window is the start (the takbīr)
+//    - after it we count more "Praying" windows; enough of them in a short time
+//      (the prayer's rule) means a whole prayer was prayed
+//  Then PrayerFlow waits a few minutes and asks "did you pray?".
 //
 
 import Foundation
 
+/// How many "Praying" windows (counting the takbīr) show a whole prayer, and how fast.
+nonisolated struct PrayerRule: Equatable {
+    var movements: Int
+
+    /// The movements must all fall inside this many windows (5 seconds each).
+    var withinWindows: Int
+
+    private static func windows(minutes: Int) -> Int { minutes * 60 / 5 }
+
+    static func rule(for prayer: Prayer) -> PrayerRule {
+        switch prayer {
+        case .fajr:                  PrayerRule(movements: 4,  withinWindows: windows(minutes: 2))
+        case .maghrib:               PrayerRule(movements: 7,  withinWindows: windows(minutes: 10))
+        case .dhuhr, .asr, .isha:    PrayerRule(movements: 10, withinWindows: windows(minutes: 10))
+        }
+    }
+}
+
 nonisolated struct PrayerEndDecider {
 
-    /// A prayer lasts at least this many windows (12 x 5 s = 1 minute).
-    var minPrayerWindows = 12
+    var rule: PrayerRule
 
-    /// Wrong windows allowed inside that minute (the model is a little noisy).
-    var allowedMisses = 2
+    /// True while a takbīr was seen recently and the count isn't complete yet.
+    var inPrayer: Bool { recent.contains(true) }
 
-    /// Windows of "NotPraying" in a row that end a prayer (6 x 5 s = 30 seconds).
-    var endWindows = 6
+    private var recent: [Bool] = []        // last `rule.withinWindows` results: true = Praying
 
-    /// True once a full minute of praying was seen and the prayer hasn't ended yet.
-    private(set) var inPrayer = false
-
-    private var recent: [Bool] = []        // last `minPrayerWindows` results: true = Praying
-    private var quietRun = 0               // "NotPraying" windows in a row, while in a prayer
-    private var lastPrayingEnd: Date?
-
-    /// Adds one window. Returns when the prayer ended (the end of its last "Praying"
-    /// window) if this window made the prayer end, otherwise `nil`.
-    mutating func add(isPraying: Bool, windowEnd: Date) -> Date? {
-        recent.append(isPraying)
-        if recent.count > minPrayerWindows { recent.removeFirst() }
-        if isPraying { lastPrayingEnd = windowEnd }
-
-        guard inPrayer else {
-            let misses = recent.filter { !$0 }.count
-            if recent.count == minPrayerWindows && misses <= allowedMisses {
-                inPrayer = true
-                quietRun = 0
-            }
-            return nil
-        }
-
-        quietRun = isPraying ? 0 : quietRun + 1
-        guard quietRun >= endWindows else { return nil }
-
-        let end = lastPrayingEnd ?? windowEnd
-        reset()
-        return end
+    init(rule: PrayerRule = .rule(for: .dhuhr)) {
+        self.rule = rule
     }
 
-    /// Back to the start. After a prayer ended, the next one needs a full minute again.
+    /// Adds one window. Returns `windowEnd` when this window completes the count
+    /// (a whole prayer was prayed), otherwise `nil`.
+    mutating func add(isPraying: Bool, windowEnd: Date) -> Date? {
+        recent.append(isPraying)
+        if recent.count > rule.withinWindows { recent.removeFirst() }
+
+        guard recent.filter({ $0 }).count >= rule.movements else { return nil }
+
+        // The next prayer needs its own takbīr and count.
+        reset()
+        return windowEnd
+    }
+
+    /// Back to the start.
     mutating func reset() {
-        inPrayer = false
         recent.removeAll()
-        quietRun = 0
-        lastPrayingEnd = nil
     }
 }
