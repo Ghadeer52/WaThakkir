@@ -219,6 +219,45 @@ struct TapSessionTests {
     }
 }
 
+// MARK: - Walking away after a detected prayer
+
+struct WalkingTests {
+
+    private func detected() -> PrayerFlow {
+        var flow = asr()
+        flow.handle(.tappedStart(at(5)))
+        flow.handle(.liveEndDetected(at(11)))
+        return flow
+    }
+
+    @Test func walkingEndsTheWaitAndAsks() {
+        var flow = detected()
+        #expect(flow.handle(.walkingDetected(at(12))) == [.cancelGrace, .askDetected(at(11))])
+        #expect(screen(flow, at: 12) == .confirmDetected(.asr, at: at(11)))
+    }
+
+    // He prays again: the wait restarts, and the question comes after that prayer.
+    @Test func anotherPrayerKeepsWaiting() {
+        var flow = detected()
+        #expect(flow.handle(.liveEndDetected(at(15))) == [.scheduleGrace(at(20))])
+        #expect(flow.handle(.graceElapsed(moreMotion: true, at(20))) == [.scheduleGrace(at(25))])
+        #expect(screen(flow, at: 20) == .inSession(.asr))
+        #expect(flow.handle(.walkingDetected(at(21))).contains(.askDetected(at(20))))
+    }
+
+    @Test func noWalkingStillAsksAfterTheWait() {
+        var flow = detected()
+        #expect(flow.handle(.graceElapsed(moreMotion: false, at(16))) == [.askDetected(at(11))])
+    }
+
+    @Test func walkingBeforeAPrayerIsIgnored() {
+        var flow = asr()
+        flow.handle(.tappedStart(at(5)))
+        #expect(flow.handle(.walkingDetected(at(6))).isEmpty)
+        #expect(flow.phase == .tracking(since: at(5), nextAsk: at(15)))
+    }
+}
+
 // MARK: - End rules (unchanged)
 
 struct EndRuleTests {

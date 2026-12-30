@@ -33,6 +33,11 @@ extension PrayerViewModel {
         send(.graceElapsed(moreMotion: false, .now), to: prayer)
     }
 
+    /// He walked away after the model saw a prayer.
+    func testWalking(_ prayer: Prayer) {
+        send(.walkingDetected(.now), to: prayer)
+    }
+
     /// This prayer's time is over, now.
     func testEndOfTime(_ prayer: Prayer) {
         send(.windowEnded(.now), to: prayer)

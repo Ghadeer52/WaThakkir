@@ -56,6 +56,9 @@ enum PrayerEvent: Equatable {
     case liveEndDetected(Date)
     case graceElapsed(moreMotion: Bool, Date)
 
+    /// He walked away after a prayer was detected (WalkDetector).
+    case walkingDetected(Date)
+
     /// The hour is over, or the system stopped the session.
     case sessionEnded(Date)
 
@@ -262,12 +265,14 @@ struct PrayerFlow {
             phase = .askingInSession(since: since, until: afterInterval(date))
             return [.ask(.duringSession)]
 
-        // The model already saw a prayer: skip the rest of the wait and confirm it.
-        case (.grace(let end, let since), .tappedSession):
+        // The model already saw a prayer: skip the rest of the wait and confirm it,
+        // because he tapped the ring or walked away. Walking before a prayer is seen means nothing.
+        case (.grace(let end, let since), .tappedSession),
+             (.grace(let end, let since), .walkingDetected):
             phase = .confirmingDetection(at: end, since: since)
             return [.cancelGrace, .askDetected(end)]
 
-        // Detected → wait 5 min → ask.
+        // Detected → wait 5 min, or until he walks away → ask. Another prayer restarts the wait.
         case (.tracking(let since, _), .liveEndDetected(let date)),
              (.askingInSession(let since, _), .liveEndDetected(let date)),
              (.grace(_, let since), .liveEndDetected(let date)):

@@ -81,6 +81,7 @@ struct PrayerTestView: View {
                 action("I'm praying (start session)") { viewModel.tapStart(prayer) }
                 action("Model saw the prayer end") { viewModel.testPrayerEnded(prayer) }
                 action("Skip the 5-minute wait") { viewModel.testSkipWait(prayer) }
+                action("He walked away") { viewModel.testWalking(prayer) }
                 action("Time is over") { viewModel.testEndOfTime(prayer) }
             }
         }

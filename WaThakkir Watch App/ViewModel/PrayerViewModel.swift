@@ -46,6 +46,7 @@ final class PrayerViewModel {
     private let store: PrayerStore
     private var detector: PrayerMotionDetector?
     private var graceTimer: Timer?
+    private let walkDetector = WalkDetector()
     private var day: Date?
     private var reloadPending = false
  
@@ -147,6 +148,11 @@ final class PrayerViewModel {
         }
     }
  
+    /// Asks for Motion & Fitness once, so walking can be noticed after a prayer.
+    func requestMotionPermission() {
+        walkDetector.requestPermission()
+    }
+
     // MARK: - Buttons
  
     /// "I'm praying", on the adhan screen or a reminder.
@@ -228,6 +234,7 @@ final class PrayerViewModel {
         detector?.stop()
         detector = nil
         activePrayer = nil
+        walkDetector.stop()
         graceTimer?.invalidate()
         graceTimer = nil
         justFinished = nil
@@ -292,6 +299,9 @@ final class PrayerViewModel {
             if reloadPending { DispatchQueue.main.async { self.reloadDay() } }
  
         case .scheduleGrace(let at):
+            // Walking away ends the wait early.
+            walkDetector.onWalking = { [weak self] in self?.send(.walkingDetected(.now), to: prayer) }
+            walkDetector.start()
             graceTimer?.invalidate()
             graceTimer = Timer.scheduledTimer(withTimeInterval: max(0, at.timeIntervalSinceNow), repeats: false) { [weak self] _ in
                 guard let self else { return }
@@ -300,10 +310,12 @@ final class PrayerViewModel {
             }
  
         case .cancelGrace:
+            walkDetector.stop()
             graceTimer?.invalidate()
             graceTimer = nil
  
         case .ask, .askDetected:
+            walkDetector.stop()
             WKInterfaceDevice.current().play(.notification)
  
         case .save(let status):

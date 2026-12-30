@@ -611,7 +611,7 @@
 				INFOPLIST_FILE = "WaThakkir-Watch-App-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = WaThakkir;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
-				INFOPLIST_KEY_NSMotionUsageDescription = "نستخدم حركة يدك أثناء جلسة الصلاة عشان نلاحظ إنك صليت ونسألك. تُعالج على ساعتك فقط.";
+				INFOPLIST_KEY_NSMotionUsageDescription = "نستخدم حركة يدك ومشيك أثناء جلسة الصلاة عشان نلاحظ إنك خلصت صلاتك ونسألك. تُعالج على ساعتك فقط.";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = Ghadeer.WaThakkir;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -647,7 +647,7 @@
 				INFOPLIST_FILE = "WaThakkir-Watch-App-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = WaThakkir;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
-				INFOPLIST_KEY_NSMotionUsageDescription = "نستخدم حركة يدك أثناء جلسة الصلاة عشان نلاحظ إنك صليت ونسألك. تُعالج على ساعتك فقط.";
+				INFOPLIST_KEY_NSMotionUsageDescription = "نستخدم حركة يدك ومشيك أثناء جلسة الصلاة عشان نلاحظ إنك خلصت صلاتك ونسألك. تُعالج على ساعتك فقط.";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = Ghadeer.WaThakkir;
 				LD_RUNPATH_SEARCH_PATHS = (

@@ -57,6 +57,7 @@ struct WaThakkir_Watch_AppApp: App {
                 .environment(viewModel)
                 .task {
                     await PrayerNotifications.requestPermission()
+                    viewModel.requestMotionPermission()
                     while !Task.isCancelled {
                         viewModel.tick()
                         try? await Task.sleep(for: .seconds(10))
