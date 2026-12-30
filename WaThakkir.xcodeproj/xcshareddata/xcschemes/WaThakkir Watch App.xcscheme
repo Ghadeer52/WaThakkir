@@ -59,6 +59,7 @@
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "6BF7F44330D7FA9A00F9052A"
                BuildableName = "WaThakkir Watch AppUITests.xctest"
+               BlueprintName = "WaThakkir Watch AppUITests"
                ReferencedContainer = "container:WaThakkir.xcodeproj">
             </BuildableReference>
          </TestableReference>

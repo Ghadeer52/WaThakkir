@@ -4,13 +4,14 @@
 //
 //  Sends the watch what it needs: the prayer times of the coming days and the
 //  reminder interval the user chose in Settings.
-//  iPhone → watch only. "Prayed" sync in both directions comes later.
+//  Also schedules the iPhone's own prayer reminders, and syncs "prayed" both ways.
 //
 //  Uses SyncMessages.swift and PrayerStatus.swift from the watch folder.
 //  Both must be members of the WaThakkir (iPhone) target too.
 //
 
 import Foundation
+import Observation
 import UIKit
 import WatchConnectivity
 import os
@@ -19,9 +20,19 @@ import os
 extension Prayer: Codable {}
 
 @MainActor
+@Observable
 final class PhoneSync: NSObject {
 
     static let shared = PhoneSync()
+
+    // MARK: - Watch connection (shown in onboarding and Settings)
+
+    private(set) var isPaired = false
+    private(set) var isWatchAppInstalled = false
+    private(set) var isReachable = false
+
+    /// The watch answered the last check.
+    private(set) var isConnected = false
 
     private let service = PrayerScheduleService()
     private let log = Logger(subsystem: "WaThakkir", category: "PhoneSync")
@@ -71,7 +82,7 @@ final class PhoneSync: NSObject {
     // MARK: - Send
 
     /// Waits a moment so several changes in a row send only once.
-    private func sendSoon() {
+    func sendSoon() {
         pendingSend?.cancel()
         pendingSend = Task {
             try? await Task.sleep(for: .seconds(1))
@@ -80,14 +91,19 @@ final class PhoneSync: NSObject {
         }
     }
 
+    private var watchReady: Bool {
+        let session = WCSession.default
+        return session.activationState == .activated && session.isPaired && session.isWatchAppInstalled
+    }
+
     private func send() async {
         let session = WCSession.default
-        guard session.activationState == .activated,
-              session.isPaired,
-              session.isWatchAppInstalled else { return }
-
         let settings = await makeSettings()
-        guard settings != lastSent,
+
+        await PhoneReminders.schedule(settings.days, every: settings.reminderMinutes, watchPaired: watchReady)
+
+        guard watchReady,
+              settings != lastSent,
               let data = SyncCoding.encode(settings) else { return }
 
         do {
@@ -97,6 +113,81 @@ final class PhoneSync: NSObject {
         } catch {
             log.error("Could not send to the watch: \(error.localizedDescription)")
         }
+    }
+
+    // MARK: - Prayed
+
+    func prayedOnPhone(_ entry: PrayerEntry) {
+        PhoneReminders.cancel(entry.id)
+        guard watchReady else { return }
+        let record = SyncRecord(
+            day: DayKey.of(entry.time, calendar: saudi),
+            prayer: entry.prayer,
+            status: .completed(at: .now, source: .fromPhone)
+        )
+        if let data = SyncCoding.encode(record) {
+            WCSession.default.transferUserInfo([SyncKey.record: data])
+        }
+    }
+
+    func confirmFromNotification(_ prayer: Prayer, start: Date) {
+        let entry = PrayerEntry(id: PhoneReminders.key(prayer, on: start), prayer: prayer, time: start)
+        var log = PrayerLog()
+        log.confirm(entry, at: .now)
+        NotificationCenter.default.post(name: .prayerLogChanged, object: nil)
+        prayedOnPhone(entry)
+    }
+
+    fileprivate func received(_ record: SyncRecord) {
+        guard case .completed(let at, _) = record.status,
+              let key = PhoneReminders.key(record.prayer, dayKey: record.day) else { return }
+        var log = PrayerLog()
+        log.confirm(PrayerEntry(id: key, prayer: record.prayer, time: at), at: .now)
+        NotificationCenter.default.post(name: .prayerLogChanged, object: nil)
+        PhoneReminders.cancel(key)
+    }
+
+    fileprivate func received(_ handled: SyncHandled) {
+        guard let key = PhoneReminders.key(handled.prayer, dayKey: handled.day) else { return }
+        PhoneReminders.markHandled(key)
+        PhoneReminders.cancel(key)
+    }
+
+    // MARK: - Check the watch
+
+    func refreshState() {
+        let session = WCSession.default
+        guard WCSession.isSupported(), session.activationState == .activated else { return }
+        isPaired = session.isPaired
+        isWatchAppInstalled = session.isWatchAppInstalled
+        isReachable = session.isReachable
+        if !isPaired || !isWatchAppInstalled { isConnected = false }
+    }
+
+    /// Sends a ping and waits for the watch to answer. The watch app must be open.
+    @discardableResult
+    func checkConnection() async -> Bool {
+        refreshState()
+        let session = WCSession.default
+        guard session.activationState == .activated, session.isReachable else {
+            isConnected = false
+            return false
+        }
+
+        let answered = await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
+            session.sendMessage(
+                [SyncKey.ping: true],
+                replyHandler: { _ in continuation.resume(returning: true) },
+                errorHandler: { _ in continuation.resume(returning: false) }
+            )
+        }
+
+        isConnected = answered
+        if answered {
+            lastSent = nil
+            sendSoon()
+        }
+        return answered
     }
 
     // MARK: - Build the message
@@ -169,12 +260,29 @@ extension PhoneSync: WCSessionDelegate {
                              activationDidCompleteWith state: WCSessionActivationState,
                              error: Error?) {
         guard state == .activated else { return }
-        Task { @MainActor in PhoneSync.shared.sendSoon() }
+        Task { @MainActor in
+            PhoneSync.shared.refreshState()
+            PhoneSync.shared.sendSoon()
+        }
+    }
+
+    nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+        if let record = SyncCoding.decode(SyncRecord.self, from: userInfo[SyncKey.record]) {
+            Task { @MainActor in PhoneSync.shared.received(record) }
+        }
+        if let handled = SyncCoding.decode(SyncHandled.self, from: userInfo[SyncKey.handled]) {
+            Task { @MainActor in PhoneSync.shared.received(handled) }
+        }
+    }
+
+    nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
+        Task { @MainActor in PhoneSync.shared.refreshState() }
     }
 
     // The watch app was installed, or another watch was paired.
     nonisolated func sessionWatchStateDidChange(_ session: WCSession) {
         Task { @MainActor in
+            PhoneSync.shared.refreshState()
             PhoneSync.shared.lastSent = nil
             PhoneSync.shared.sendSoon()
         }
