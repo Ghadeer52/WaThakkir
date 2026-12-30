@@ -25,16 +25,21 @@ struct DidIPrayView: View {
                 Text("ما لاحظنا\nصلاة \(prayer.arabicName)")
                     .font(.headline)
                     .multilineTextAlignment(.center)
-                Button {
-                    viewModel.tapStart(prayer)
-                    dismiss()
-                } label: {
-                    Text("بصلي الآن")
-                        .foregroundStyle(.black)
-                        .frame(maxWidth: .infinity)
+                // "بصلي" only in the first 30 minutes after the adhan.
+                if viewModel.canStartSession(prayer) {
+                    Button {
+                        viewModel.tapStart(prayer)
+                        dismiss()
+                    } label: {
+                        Text("بصلي الآن")
+                            .foregroundStyle(.black)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.white)
+                } else {
+                    backButton
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(.white)
 
             case .notConfirmed(let prayer):
                 // We never say "not prayed": we just couldn't confirm it.

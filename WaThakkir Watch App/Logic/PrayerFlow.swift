@@ -10,6 +10,8 @@
 //  That's why every rule can be tested without a real watch (PrayerFlowTests).
 //
 //  One rule everywhere: no answer by his reminder interval counts as "no".
+//  Only in the first 30 minutes after the adhan can he start a session.
+//  After that we only ask "did you pray?".
 //
 
 import Foundation
@@ -19,7 +21,7 @@ import Foundation
 enum PrayerPhase: Equatable {
     case upcoming
 
-    /// No session. Next "did you pray?" at `nextAsk`.
+    /// No session. Next reminder at `nextAsk`: "حان وقت" in the window, "did you pray?" after.
     case due(nextAsk: Date, reason: AskReason)
 
     /// Session running. Asks "did you pray?" at `nextAsk`.
@@ -33,7 +35,8 @@ enum PrayerPhase: Equatable {
     /// Asking during the session. No answer by `until` counts as "no".
     case askingInSession(since: Date, until: Date)
 
-    /// Asking with no session. No answer by `until` counts as "no".
+    /// Asking with no session. `.prayerTime` shows "بصلي / ذكرني لاحقًا".
+    /// No answer by `until` counts as "no" (or "later").
     case asking(AskReason, until: Date)
 
     /// The time is over but we still ask once: after a session cut by the end of the time,
@@ -91,13 +94,16 @@ enum PrayerEffect: Equatable {
 struct FlowSettings: Equatable {
     /// His choice in the iPhone settings: 5, 10, 15, 30 or 60 minutes.
     /// Used for every "did you pray?", in and out of a session.
-    var reminderInterval: TimeInterval = 30 * 60
+    var reminderInterval: TimeInterval = 10 * 60
 
     /// Fixed for everyone: it depends on the prayer, not on his preference.
     var graceAfterEnd: TimeInterval = 5 * 60
 
     var sessionLength: TimeInterval = 60 * 60
     var lastReminderBeforeEnd: TimeInterval = 30 * 60
+
+    /// Time after the adhan when "بصلي" is offered. A session started inside it runs to its end.
+    var sessionWindow: TimeInterval = 30 * 60
 }
 
 // MARK: - The flow
@@ -105,14 +111,18 @@ struct FlowSettings: Equatable {
 struct PrayerFlow {
     let prayer: Prayer
 
+    /// The adhan, as sent by the iPhone.
+    let windowStart: Date
+
     /// When this prayer's time ends, as sent by the iPhone.
     let windowEnd: Date
 
     let settings: FlowSettings
     private(set) var phase: PrayerPhase = .upcoming
 
-    init(prayer: Prayer, windowEnd: Date, settings: FlowSettings = FlowSettings()) {
+    init(prayer: Prayer, windowStart: Date, windowEnd: Date, settings: FlowSettings = FlowSettings()) {
         self.prayer = prayer
+        self.windowStart = windowStart
         self.windowEnd = windowEnd
         self.settings = settings
     }
@@ -141,6 +151,8 @@ struct PrayerFlow {
         switch phase {
         case .due(let next, _) where next != .distantFuture: next
         case .tracking(_, let next): next
+        // "بصلي" goes away when the window closes, even before his interval.
+        case .asking(.prayerTime, let until): min(until, sessionWindowEnd)
         case .askingInSession(_, let until), .asking(_, let until): until
         default: nil
         }
@@ -148,6 +160,18 @@ struct PrayerFlow {
 
     var lastReminderTime: Date {
         windowEnd.addingTimeInterval(-settings.lastReminderBeforeEnd)
+    }
+
+    var sessionWindowEnd: Date {
+        windowStart.addingTimeInterval(settings.sessionWindow)
+    }
+
+    /// "بصلي" is offered only inside the session window, and not during a session.
+    func canStartSession(at date: Date) -> Bool {
+        switch phase {
+        case .due, .asking: windowStart <= date && date < sessionWindowEnd
+        default: false
+        }
     }
 
     @discardableResult
@@ -206,14 +230,16 @@ struct PrayerFlow {
 
         // MARK: Adhan
 
-        // Ignoring it counts as "remind me later".
+        // The adhan is the first "بصلي / ذكرني لاحقًا". Ignoring it counts as "later".
         case (.upcoming, .adhan(let date)):
-            return [.notifyStart] + waitForNextReminder(from: date)
+            phase = .asking(.prayerTime, until: afterInterval(date))
+            return [.notifyStart] + scheduleEffect(nextReminder(after: date))
 
         // MARK: Session
 
-        // "I'm praying": from the adhan alert, a reminder, or the home screen.
+        // "I'm praying": only inside the session window.
         case (.due, .tappedStart(let date)), (.asking, .tappedStart(let date)):
+            guard canStartSession(at: date) else { return [] }
             phase = .tracking(since: date, nextAsk: afterInterval(date))
             return [.cancelAsk, .startSession]
 
@@ -251,24 +277,28 @@ struct PrayerFlow {
             phase = .tracking(since: since, nextAsk: afterInterval(date))
             return []
 
-        // The hour is over, nothing saved.
+        // The hour is over, nothing saved. Reminders come back if he doesn't answer.
         case (.tracking, .sessionEnded(let date)), (.askingInSession, .sessionEnded(let date)),
              (.grace, .sessionEnded(let date)), (.confirmingDetection, .sessionEnded(let date)):
             phase = .asking(.sessionEnded, until: afterInterval(date))
-            return [.stopSession, .cancelGrace, .ask(.sessionEnded)]
+            return [.stopSession, .cancelGrace, .ask(.sessionEnded)] + scheduleEffect(nextReminder(after: date))
 
         // MARK: Reminders (no session)
 
-        case (.due, .remindLater(let date)):
+        case (.due, .remindLater(let date)), (.asking(.prayerTime, _), .remindLater(let date)):
             return waitForNextReminder(from: date)
 
         case (.due(_, let reason), .askTime(let date)):
-            phase = .asking(reason, until: afterInterval(date))
-            return [.ask(reason)]
+            // A "حان وقت" that comes after the window is a "did you pray?" instead.
+            let asked = reason == .prayerTime ? reminderReason(at: date) : reason
+            phase = .asking(asked, until: afterInterval(date))
+            return [.ask(asked)]
 
+        // In the window he can still start, so show "بصلي / ذكرني لاحقًا".
         case (.due, .tappedInToday(let date)):
-            phase = .asking(.tappedInToday, until: afterInterval(date))
-            return [.cancelAsk, .ask(.tappedInToday)]
+            let asked: AskReason = canStartSession(at: date) ? .prayerTime : .tappedInToday
+            phase = .asking(asked, until: afterInterval(date))
+            return [.cancelAsk, .ask(asked)]
 
         case (.asking(let reason, _), .answer(let yes, let date)):
             if yes { return complete(at: date, .confirmedByUser) }
@@ -295,25 +325,44 @@ struct PrayerFlow {
     /// Every reminder still to come if he never answers: `first`, then the same rule as
     /// `waitForNextReminder`. They are all scheduled at once, so they still come while
     /// watchOS keeps the app asleep (background refresh is rationed and can be late).
-    func reminderPlan(first: Date, reason: AskReason, limit: Int = 12) -> [(date: Date, reason: AskReason)] {
+    /// `limit` + the last one = 11 per prayer, so the five prayers with their adhans stay under 64.
+    func reminderPlan(first: Date, reason: AskReason, limit: Int = 10) -> [(date: Date, reason: AskReason)] {
         var plan: [(date: Date, reason: AskReason)] = [(first, reason)]
-        guard reason == .reminder, settings.reminderInterval > 0 else { return plan }
+        guard reason != .last, settings.reminderInterval > 0 else { return plan }
 
-        let last = lastReminderTime
         var date = first
-        while plan.count < limit {
-            let next = afterInterval(date)
-            if last.timeIntervalSince(next) >= settings.reminderInterval {
-                plan.append((next, .reminder))
-                date = next
-            } else {
-                if date < last { plan.append((last, .last)) }
-                return plan
-            }
+        while plan.count < limit, let next = nextReminder(after: date) {
+            plan.append(next)
+            if next.reason == .last { return plan }
+            date = next.date
         }
         // Too many to schedule (watchOS keeps 64 at most): always keep the last one.
-        if plan.last?.reason != .last, date < last { plan.append((last, .last)) }
+        if plan.last?.reason != .last, date < lastReminderTime { plan.append((lastReminderTime, .last)) }
         return plan
+    }
+
+    /// Everything to schedule before the adhan, so the reminders come even if the app is never opened.
+    var plannedFromAdhan: [(date: Date, reason: AskReason)] {
+        guard let first = nextReminder(after: windowStart) else { return [] }
+        return reminderPlan(first: first.date, reason: first.reason)
+    }
+
+    /// What should be waiting in Notification Center now, from the phase.
+    /// Used to put the reminders back after clearing them all.
+    var pendingPlan: [(date: Date, reason: AskReason)] {
+        switch phase {
+        case .upcoming:
+            return plannedFromAdhan
+        case .due(let next, let reason) where next != .distantFuture:
+            return reminderPlan(first: next, reason: reason)
+        case .asking(_, let until):
+            let asked = until.addingTimeInterval(-settings.reminderInterval)
+            guard let next = nextReminder(after: asked) else { return [] }
+            return reminderPlan(first: next.date, reason: next.reason)
+        default:
+            // In a session, waiting for an answer after the time, or final: nothing waits.
+            return []
+        }
     }
 
     // MARK: - Helpers
@@ -322,7 +371,16 @@ struct PrayerFlow {
         date.addingTimeInterval(settings.reminderInterval)
     }
 
+    private func reminderReason(at date: Date) -> AskReason {
+        date < sessionWindowEnd ? .prayerTime : .reminder
+    }
+
+    private func scheduleEffect(_ next: (date: Date, reason: AskReason)?) -> [PrayerEffect] {
+        next.map { [.scheduleAsk($0.date, $0.reason)] } ?? []
+    }
+
     /// "No" on the last reminder means no more reminders until the time ends.
+    /// For `.prayerTime` it's exactly "remind me later": the next reminder after his interval.
     private mutating func saidNo(to reason: AskReason, at date: Date) -> [PrayerEffect] {
         if reason == .last {
             phase = .due(nextAsk: .distantFuture, reason: .last)
@@ -334,20 +392,21 @@ struct PrayerFlow {
     /// Next reminder after his interval. If it would come too close to the last
     /// reminder (less than one interval before it), skip straight to the last one,
     /// so he never gets two questions minutes apart.
-    private mutating func waitForNextReminder(from date: Date) -> [PrayerEffect] {
+    private func nextReminder(after date: Date) -> (date: Date, reason: AskReason)? {
         let next = afterInterval(date)
         let last = lastReminderTime
+        if last.timeIntervalSince(next) >= settings.reminderInterval { return (next, reminderReason(at: next)) }
+        if date < last { return (last, .last) }
+        return nil
+    }
 
-        if last.timeIntervalSince(next) >= settings.reminderInterval {
-            phase = .due(nextAsk: next, reason: .reminder)
-            return [.scheduleAsk(next, .reminder)]
+    private mutating func waitForNextReminder(from date: Date) -> [PrayerEffect] {
+        guard let next = nextReminder(after: date) else {
+            phase = .due(nextAsk: .distantFuture, reason: .reminder)
+            return [.cancelAsk]
         }
-        if date < last {
-            phase = .due(nextAsk: last, reason: .last)
-            return [.scheduleAsk(last, .last)]
-        }
-        phase = .due(nextAsk: .distantFuture, reason: .reminder)
-        return [.cancelAsk]
+        phase = .due(nextAsk: next.date, reason: next.reason)
+        return [.scheduleAsk(next.date, next.reason)]
     }
 
     private mutating func complete(at date: Date, _ source: CompletionSource, save: Bool = true) -> [PrayerEffect] {

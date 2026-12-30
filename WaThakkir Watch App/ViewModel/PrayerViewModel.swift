@@ -115,19 +115,34 @@ final class PrayerViewModel {
                 continue
             }
 
-            var flow = PrayerFlow(prayer: prayer, windowEnd: end, settings: settings)
+            var flow = PrayerFlow(prayer: prayer, windowStart: start, windowEnd: end, settings: settings)
             // The app was reopened during the day: put back what was saved.
             if case .completed(let at, let source) = store.status(of: prayer, on: now) {
                 flow.restoreCompleted(at: at, source: source)
             }
             fresh[prayer] = flow
-
-            // Scheduled ahead, so the adhan alert comes even if the app isn't running.
-            if start > now, !flow.isFinal {
-                PrayerNotifications.scheduleStart(for: prayer, at: start)
-            }
         }
         flows = fresh
+        scheduleDay(now)
+    }
+
+    /// Clears every waiting notification, then schedules today's remaining prayers:
+    /// each adhan and its reminders, so they come even if the app is never opened.
+    /// Prayers already under way get back the reminders of where they are.
+    private func scheduleDay(_ now: Date) {
+        PrayerNotifications.removeAllPending()
+        for (prayer, flow) in flows where !flow.isFinal {
+            if flow.phase == .upcoming, flow.windowStart > now {
+                PrayerNotifications.scheduleStart(for: prayer, at: flow.windowStart, day: now)
+            }
+            PrayerNotifications.scheduleAsks(for: prayer, flow.pendingPlan.filter { $0.date > now }, day: now)
+        }
+
+        // Tomorrow's Fajr adhan too, in case the app isn't opened after Isha (61 in all, under 64).
+        if let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: now),
+           let fajr = store.times(for: tomorrow)?.windowStart(.fajr), fajr > now {
+            PrayerNotifications.scheduleStart(for: .fajr, at: fajr, day: tomorrow)
+        }
     }
 
     // MARK: - Buttons
@@ -135,6 +150,11 @@ final class PrayerViewModel {
     /// "I'm praying", on the adhan screen or a reminder.
     func tapStart(_ prayer: Prayer) {
         send(.tappedStart(.now), to: prayer)
+    }
+
+    /// Whether "بصلي" is offered now: only in the first 30 minutes after the adhan.
+    func canStartSession(_ prayer: Prayer, now: Date = .now) -> Bool {
+        flows[prayer]?.canStartSession(at: now) ?? false
     }
 
     func remindLater(_ prayer: Prayer) {
@@ -201,18 +221,17 @@ final class PrayerViewModel {
         graceTimer = nil
         justFinished = nil
         reminderNotice = nil
-        for prayer in Prayer.allCases { PrayerNotifications.cancel(prayer) }
+        for prayer in Prayer.allCases { PrayerNotifications.cancel(prayer, day: day ?? .now) }
 
         setUpDay(.now, keepProgress: false)
         tick()
     }
 
-    /// A notification button was tapped (NotificationActions).
+    /// A notification or one of its buttons was tapped (NotificationActions).
     func handleNotification(_ action: PrayerNotifications.Action, prayer: Prayer) {
         tick()
         switch action {
-        case .start: tapStart(prayer)
-        case .later: remindLater(prayer)
+        case .open:  break   // tick() already shows the right screen
         case .yes:   answer(true, for: prayer)
         case .no:    answer(false, for: prayer)
         }
@@ -246,10 +265,10 @@ final class PrayerViewModel {
             // Ones already due were shown by the earlier plan, so they're left out.
             guard let flow = flows[prayer] else { return }
             let plan = flow.reminderPlan(first: at, reason: reason).filter { $0.date > .now }
-            PrayerNotifications.scheduleAsks(for: prayer, plan)
+            PrayerNotifications.scheduleAsks(for: prayer, plan, day: day ?? .now)
 
         case .cancelAsk:
-            PrayerNotifications.cancel(prayer, [.ask])
+            PrayerNotifications.cancel(prayer, [.ask], day: day ?? .now)
 
         case .startSession:
             startSession(for: prayer)
@@ -279,7 +298,7 @@ final class PrayerViewModel {
         case .save(let status):
             // `day`, not now: at midnight yesterday's Isha is saved under yesterday.
             store.save(status, for: prayer, on: day ?? .now)   // the store sends it to the iPhone
-            if case .completed = status { PrayerNotifications.cancel(prayer) }
+            if case .completed = status { PrayerNotifications.cancel(prayer, day: day ?? .now) }
         }
     }
 

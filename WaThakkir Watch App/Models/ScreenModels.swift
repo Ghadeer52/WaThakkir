@@ -31,6 +31,10 @@ enum WatchScreen: Equatable {
 
 /// Same screen, different line of text.
 enum AskReason: Equatable {
+    /// Inside the session window: "حان وقت" again, with "بصلي" and "ذكرني لاحقًا".
+    case prayerTime
+
+    /// After the session window: "did you pray?" with yes and no.
     case reminder
 
     /// During the session, every reminder interval.

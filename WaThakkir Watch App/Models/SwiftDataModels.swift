@@ -118,7 +118,7 @@ final class WatchSettings {
     var isSetUp: Bool = false
 
     /// Placeholder until the iPhone sends his choice. Not used before setup.
-    var reminderMinutes: Int = 30
+    var reminderMinutes: Int = 10
 
     init() {}
 }

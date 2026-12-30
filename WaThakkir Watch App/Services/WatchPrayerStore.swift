@@ -38,7 +38,7 @@ final class WatchPrayerStore: PrayerStore {
     }
 
     func reminderInterval() -> TimeInterval {
-        let minutes = settings()?.reminderMinutes ?? 30
+        let minutes = settings()?.reminderMinutes ?? 10
         return TimeInterval(max(minutes, 1) * 60)
     }
 

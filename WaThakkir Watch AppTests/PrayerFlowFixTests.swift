@@ -19,7 +19,7 @@ private let end = at(137)
 private let every15 = FlowSettings(reminderInterval: 15 * 60)
 
 private func asr(_ settings: FlowSettings = every15, until windowEnd: Date = end) -> PrayerFlow {
-    var flow = PrayerFlow(prayer: .asr, windowEnd: windowEnd, settings: settings)
+    var flow = PrayerFlow(prayer: .asr, windowStart: at(0), windowEnd: windowEnd, settings: settings)
     flow.handle(.adhan(at(0)))
     return flow
 }
@@ -29,13 +29,13 @@ struct PrayerFlowFixTests {
     // 1. The question after the time ended was wiped by the next adhan in the same tick
     //    (Asr ends exactly at Maghrib), so he never saw it.
     @Test func questionAfterTimeSurvivesNextAdhan() {
-        var flow = asr()
-        flow.handle(.tappedStart(at(125)))
-        flow.handle(.windowEnded(end))
-        flow.handle(.nextPrayerStarted(end))
+        var flow = asr(until: at(50))
+        flow.handle(.tappedStart(at(20)))
+        flow.handle(.windowEnded(at(50)))
+        flow.handle(.nextPrayerStarted(at(50)))
         #expect(flow.phase == .askingAfterTime(.sessionEnded))
 
-        flow.handle(.answer(yes: true, at(140)))
+        flow.handle(.answer(yes: true, at(52)))
         #expect(flow.isFinal && flow.phase != .notConfirmed)
     }
 
@@ -49,7 +49,7 @@ struct PrayerFlowFixTests {
     }
 
     @Test func yesBeforeTheAdhanDoesNotCount() {
-        var flow = PrayerFlow(prayer: .asr, windowEnd: end, settings: every15)
+        var flow = PrayerFlow(prayer: .asr, windowStart: at(0), windowEnd: end, settings: every15)
         #expect(flow.handle(.answer(yes: true, at(-60))).isEmpty)
         #expect(flow.phase == .upcoming)
     }
@@ -106,7 +106,7 @@ struct PrayerFlowFixTests {
     @Test func longPlanIsCappedButKeepsTheLast() {
         let flow = asr(FlowSettings(reminderInterval: 5 * 60), until: at(360))
         let plan = flow.reminderPlan(first: at(5), reason: .reminder)
-        #expect(plan.count == 13)
+        #expect(plan.count == 11)   // 5 prayers x (adhan + 11) stay under 64
         #expect(plan.last?.date == at(330) && plan.last?.reason == .last)
     }
 

@@ -11,38 +11,26 @@ import UserNotifications
 enum PrayerNotifications {
 
     enum Action: String {
-        case start = "START"
-        case later = "LATER"
+        /// He tapped the notification itself, not a button: the app opens.
+        case open = "OPEN"
         case yes = "YES"
         case no = "NO"
     }
 
-    private static let startCategory = "PRAYER_START"
     private static let askCategory = "PRAYER_ASK"
 
     // MARK: - Setup (once, at launch)
 
     static func register() {
-        let start = UNNotificationCategory(
-            identifier: startCategory,
-            actions: [
-                // Opens the app: a session can only start with the app open.
-                UNNotificationAction(identifier: Action.start.rawValue,
-                                     title: String(localized: "بصلي"), options: [.foreground]),
-                UNNotificationAction(identifier: Action.later.rawValue,
-                                     title: String(localized: "ذكّرني لاحقًا")),
-            ],
-            intentIdentifiers: [])
-
         let ask = UNNotificationCategory(
             identifier: askCategory,
             actions: [
-                UNNotificationAction(identifier: Action.yes.rawValue, title: String(localized: "نعم، صليتها")),
-                UNNotificationAction(identifier: Action.no.rawValue, title: String(localized: "لا، ما صليت")),
+                UNNotificationAction(identifier: Action.yes.rawValue, title: String(localized: "نعم")),
+                UNNotificationAction(identifier: Action.no.rawValue, title: String(localized: "لا")),
             ],
             intentIdentifiers: [])
 
-        UNUserNotificationCenter.current().setNotificationCategories([start, ask])
+        UNUserNotificationCenter.current().setNotificationCategories([ask])
     }
 
     /// Without this, no notification is ever shown.
@@ -53,44 +41,39 @@ enum PrayerNotifications {
 
     // MARK: - Schedule and cancel
 
-    static func scheduleStart(for prayer: Prayer, at date: Date) {
-        let content = UNMutableNotificationContent()
-        content.title = String(localized: "حان وقت \(prayer.arabicName)")
-        content.sound = .default
-        content.categoryIdentifier = startCategory
-        content.userInfo = ["prayer": prayer.rawValue]
-        add(id(prayer, .start), content, at: date)
+    /// The adhan. No buttons: tapping it opens the app on "بصلي / ذكرني لاحقًا".
+    static func scheduleStart(for prayer: Prayer, at date: Date, day: Date) {
+        add(id(prayer, .start, day), prayerTimeContent(prayer), at: date)
     }
 
-    /// Most reminders kept for one prayer at a time (watchOS keeps 64 pending in all).
-    static let maxAsks = 13
+    /// Most reminders per prayer: 5 x (adhan + 11) = 60, under the 64 watchOS keeps.
+    static let maxAsks = 11
 
     /// Replaces this prayer's waiting reminders with `plan` (from `PrayerFlow.reminderPlan`).
-    static func scheduleAsks(for prayer: Prayer, _ plan: [(date: Date, reason: AskReason)]) {
+    static func scheduleAsks(for prayer: Prayer, _ plan: [(date: Date, reason: AskReason)], day: Date) {
         // Only waiting ones: a reminder already on screen stays until he answers.
-        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: askIDs(prayer))
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: askIDs(prayer, day))
         for (index, item) in plan.prefix(maxAsks).enumerated() {
-            let content = UNMutableNotificationContent()
-            content.title = String(localized: "صليت \(prayer.arabicName)؟")
-            if item.reason == .last { content.body = lastReminderLine(for: prayer) }
-            content.sound = .default
-            content.categoryIdentifier = askCategory
-            content.userInfo = ["prayer": prayer.rawValue]
-            add("\(id(prayer, .ask))-\(index)", content, at: item.date)
+            add("\(id(prayer, .ask, day))-\(index)", content(for: item.reason, prayer), at: item.date)
         }
     }
 
     enum Kind: String { case start, ask }
 
-    static func cancel(_ prayer: Prayer, _ kinds: [Kind] = [.start, .ask]) {
-        let ids = kinds.flatMap { $0 == .ask ? askIDs(prayer) : [id(prayer, $0)] }
+    static func cancel(_ prayer: Prayer, _ kinds: [Kind] = [.start, .ask], day: Date) {
+        let ids = kinds.flatMap { $0 == .ask ? askIDs(prayer, day) : [id(prayer, $0, day)] }
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: ids)
         center.removeDeliveredNotifications(withIdentifiers: ids)
     }
 
-    private static func askIDs(_ prayer: Prayer) -> [String] {
-        [id(prayer, .ask)] + (0..<maxAsks).map { "\(id(prayer, .ask))-\($0)" }
+    /// Clears every waiting notification: yesterday's, and ids from older versions.
+    static func removeAllPending() {
+        UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
+    }
+
+    private static func askIDs(_ prayer: Prayer, _ day: Date) -> [String] {
+        (0..<maxAsks).map { "\(id(prayer, .ask, day))-\($0)" }
     }
 
     // MARK: - Text
@@ -102,10 +85,36 @@ enum PrayerNotifications {
             : String(localized: "باقي ٣٠ دقيقة على نهاية وقت \(prayer.arabicName)")
     }
 
+    private static func prayerTimeContent(_ prayer: Prayer) -> UNMutableNotificationContent {
+        let content = baseContent(prayer)
+        content.title = String(localized: "حان وقت صلاة \(prayer.arabicName)")
+        return content
+    }
+
+    /// In the window it's the adhan again. After it, "did you pray?" with yes and no.
+    private static func content(for reason: AskReason, _ prayer: Prayer) -> UNMutableNotificationContent {
+        guard reason != .prayerTime else { return prayerTimeContent(prayer) }
+        let content = baseContent(prayer)
+        content.title = String(localized: "هل صليت \(prayer.arabicName)؟")
+        if reason == .last { content.body = lastReminderLine(for: prayer) }
+        content.categoryIdentifier = askCategory
+        return content
+    }
+
+    /// The sound makes the watch tap his wrist. Time sensitive gets through Focus.
+    private static func baseContent(_ prayer: Prayer) -> UNMutableNotificationContent {
+        let content = UNMutableNotificationContent()
+        content.sound = .default
+        content.interruptionLevel = .timeSensitive
+        content.userInfo = ["prayer": prayer.rawValue]
+        return content
+    }
+
     // MARK: - Helpers
 
-    private static func id(_ prayer: Prayer, _ kind: Kind) -> String {
-        "\(kind.rawValue)-\(prayer.rawValue)"
+    /// Same prayer and day, same id, so a new plan replaces the old one.
+    private static func id(_ prayer: Prayer, _ kind: Kind, _ day: Date) -> String {
+        "\(kind.rawValue)-\(prayer.rawValue)-\(DayKey.of(day))"
     }
 
     private static func add(_ id: String, _ content: UNNotificationContent, at date: Date) {
@@ -131,11 +140,21 @@ final class NotificationActions: NSObject, UNUserNotificationCenterDelegate {
                                 didReceive response: UNNotificationResponse,
                                 withCompletionHandler completionHandler: @escaping () -> Void) {
         let info = response.notification.request.content.userInfo
-        if let action = PrayerNotifications.Action(rawValue: response.actionIdentifier),
+        let action: PrayerNotifications.Action? = response.actionIdentifier == UNNotificationDefaultActionIdentifier
+            ? .open
+            : PrayerNotifications.Action(rawValue: response.actionIdentifier)
+        if let action,
            let number = info["prayer"] as? Int,
            let prayer = Prayer(rawValue: number) {
             DispatchQueue.main.async { self.onAction?(action, prayer) }
         }
         completionHandler()
+    }
+
+    /// Shows the notification while the app is open too.
+    func userNotificationCenter(_ center: UNUserNotificationCenter,
+                                willPresent notification: UNNotification,
+                                withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        completionHandler([.banner, .sound])
     }
 }

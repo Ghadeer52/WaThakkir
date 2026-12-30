@@ -18,7 +18,7 @@ import Foundation
 enum WatchScreenResolver {
 
     /// Rules in order; the first one that matches wins:
-    /// setup → just finished → reminder notice → a question → a session → the current prayer → home.
+    /// setup → just finished → reminder notice → "بصلي / ذكرني" or a question → a session → the current prayer → home.
     static func resolve(isSetUp: Bool,
                         times: DayPrayerTimes,
                         flows: [Prayer: PrayerFlow],
@@ -42,6 +42,9 @@ enum WatchScreenResolver {
                 return .confirmDetected(prayer, at: at)
             case .askingInSession:
                 return .confirm(prayer, .duringSession)
+            // Only when it's time again, never right after "remind me later" (that's `.due`).
+            case .asking(.prayerTime, _):
+                return .prayerTime(prayer)
             case .asking(let reason, _), .askingAfterTime(let reason):
                 return .confirm(prayer, reason)
             default:
@@ -63,8 +66,6 @@ enum WatchScreenResolver {
         guard let current = times.currentPrayer(at: now), let flow = flows[current] else { return home }
 
         switch flow.phase {
-        case .upcoming, .due:
-            return .prayerTime(current)
         case .completed(let at, _):
             return .prayed(current, at: at, next: next)
         default:
