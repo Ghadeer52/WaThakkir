@@ -105,6 +105,9 @@ final class ModelTester {
     private(set) var window: DetectorWindow?
     private(set) var detected: [Date] = []
 
+    /// Which prayer's rule to count with. Change it before Start.
+    var prayer: Prayer = .dhuhr
+
     /// The last windows, oldest first: true = Praying. Shown as a row of dots.
     private(set) var history: [Bool] = []
     static let historyLength = 24
@@ -118,7 +121,7 @@ final class ModelTester {
 
     func start() {
         guard !isRunning else { return }
-        let newDetector = PrayerMotionDetector()
+        let newDetector = PrayerMotionDetector(prayer: prayer)
         newDetector.onWindowResult = { [weak self] label, probability, inPrayer in
             guard let self else { return }
             let number = (self.window?.number ?? 0) + 1
@@ -128,11 +131,11 @@ final class ModelTester {
             if self.history.count > Self.historyLength { self.history.removeFirst() }
             // Also in the Xcode console, when running from the Mac.
             print(String(format: "Model #%d: %@ p=%.2f%@", number, label, probability,
-                         inPrayer ? " (prayer under way)" : ""))
+                         inPrayer ? " (counting)" : ""))
         }
         newDetector.onPrayerDetected = { [weak self] end in
             self?.detected.append(end)
-            print("Model: prayer ended at \(end.formatted(date: .omitted, time: .standard))")
+            print("Model: prayer counted at \(end.formatted(date: .omitted, time: .standard))")
         }
         window = nil
         detected = []
@@ -166,6 +169,15 @@ struct ModelTestView: View {
                 }
                 .disabled(sessionRunning)
 
+                if !tester.isRunning {
+                    Picker("Prayer", selection: $tester.prayer) {
+                        ForEach(Prayer.allCases) { prayer in
+                            Text(prayer.arabicName).tag(prayer)
+                        }
+                    }
+                    .pickerStyle(.navigationLink)
+                }
+
                 if sessionRunning {
                     Text("A prayer session is running")
                         .font(.footnote)
@@ -193,7 +205,7 @@ struct ModelTestView: View {
             Text(String(format: "p(Praying) %.2f · #%d", window.probability, window.number))
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
-            Text(window.inPrayer ? "prayer under way" : "no prayer yet")
+            Text(window.inPrayer ? "counting" : "no movement yet")
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
 
@@ -214,7 +226,7 @@ struct ModelTestView: View {
                 .foregroundStyle(.secondary)
         }
 
-        Text("Prayers ended: \(tester.detected.count)")
+        Text("Prayers counted: \(tester.detected.count)")
             .font(.footnote)
         if let last = tester.detected.last {
             Text("last: \(last.formatted(date: .omitted, time: .standard))")

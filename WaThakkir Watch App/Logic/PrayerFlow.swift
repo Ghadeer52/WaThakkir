@@ -63,6 +63,9 @@ enum PrayerEvent: Equatable {
     case askTime(Date)
 
     case tappedInToday(Date)
+
+    /// Tapped the ring during a session.
+    case tappedSession(Date)
     case answer(yes: Bool, Date)
     case windowEnded(Date)
 
@@ -253,6 +256,16 @@ struct PrayerFlow {
             if yes { return complete(at: date, .confirmedByUser) }
             phase = .tracking(since: since, nextAsk: afterInterval(date))
             return []
+
+        // Tapped the ring: ask now. "Yes" saves and closes the session, "no" keeps it running.
+        case (.tracking(let since, _), .tappedSession(let date)):
+            phase = .askingInSession(since: since, until: afterInterval(date))
+            return [.ask(.duringSession)]
+
+        // The model already saw a prayer: skip the rest of the wait and confirm it.
+        case (.grace(let end, let since), .tappedSession):
+            phase = .confirmingDetection(at: end, since: since)
+            return [.cancelGrace, .askDetected(end)]
 
         // Detected → wait 5 min → ask.
         case (.tracking(let since, _), .liveEndDetected(let date)),

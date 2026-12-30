@@ -5,7 +5,7 @@ import CoreML
 /// Runs the Create ML prayer model on live Apple Watch motion.
 ///
 /// How to use it from the session logic:
-///   let detector = PrayerMotionDetector()
+///   let detector = PrayerMotionDetector(prayer: .asr)
 ///   detector.onPrayerDetected = { time in /* start the 5-minute wait, then ask "Did you pray?" */ }
 ///   detector.start()   // when the prayer session starts (after the user taps Start)
 ///   detector.stop()    // when the session ends (prayer confirmed or 1 hour passed)
@@ -18,18 +18,22 @@ final class PrayerMotionDetector {
     private let sampleRate = 20.0          // Hz, same as the dataset
     private let windowSize = 100           // Prediction Window Size in Create ML (5 seconds)
 
+    /// A window counts as "Praying" above this p(Praying), not by the model's own label:
+    /// walking reads 0.01-0.05 and praying averages 0.44, so the label misses many movements.
+    private let prayingThreshold = 0.35
+
     // MARK: Output
-    /// Called on the main thread when a prayer has ended: at least a minute of praying,
-    /// then the model stopped seeing it. The date is when the praying stopped.
+    /// Called on the main thread when enough movements were counted for this prayer
+    /// (see PrayerRule). The date is the window that completed the count.
     /// It can be called again later in the session if he prays again.
     var onPrayerDetected: ((Date) -> Void)?
 
-    /// Main thread. True while a prayer (a full minute of praying) is under way.
+    /// Main thread. True while the last "Praying" window was less than a minute ago.
     /// Read after the 5-minute wait: true means he is still praying.
     private(set) var isPrayingNow = false
 
-    /// Optional: for each 5-second window, its label, p(Praying), and whether a prayer
-    /// (a full minute of praying) is under way. Handy for a debug screen.
+    /// Optional: for each 5-second window, its label (by the threshold), p(Praying), and whether
+    /// the count for this prayer has started. Handy for a debug screen.
     var onWindowResult: ((String, Double, Bool) -> Void)?
 
     // MARK: Internals
@@ -38,14 +42,16 @@ final class PrayerMotionDetector {
     private let model: MLModel
     private var stateIn: MLMultiArray?
     private var buffer: [[Double]] = []    // 9 values per sample
-    private var decider = PrayerEndDecider()
+    private var decider: PrayerEndDecider
 
     // Column names exactly as in the training CSVs, in the same order.
     private let featureNames = ["totalAccX", "totalAccY", "totalAccZ",
                                 "userAccX", "userAccY", "userAccZ",
                                 "rotX", "rotY", "rotZ"]
 
-    init() {
+    /// `prayer` decides how many movements are needed, and how fast (PrayerRule).
+    init(prayer: Prayer) {
+        decider = PrayerEndDecider(rule: .rule(for: prayer))
         let config = MLModelConfiguration()
         // Xcode generates the `PrayerDetector` class from PrayerDetector.mlmodel
         model = try! PrayerDetector(configuration: config).model
@@ -94,10 +100,9 @@ final class PrayerMotionDetector {
             let out = try model.prediction(from: MLDictionaryFeatureProvider(dictionary: inputs))
             if let s = out.featureValue(for: "stateOut")?.multiArrayValue { stateIn = s }
 
-            let label = out.featureValue(for: "label")?.stringValue ?? "NotPraying"
             let probs = out.featureValue(for: "labelProbability")?.dictionaryValue
             let pPraying = (probs?["Praying"] as? NSNumber)?.doubleValue ?? 0
-            decide(isPraying: label == "Praying", probability: pPraying)
+            decide(isPraying: pPraying > prayingThreshold, probability: pPraying)
         } catch {
             print("PrayerMotionDetector error: \(error)")
         }
@@ -106,9 +111,10 @@ final class PrayerMotionDetector {
     private func decide(isPraying: Bool, probability: Double) {
         let ended = decider.add(isPraying: isPraying, windowEnd: Date())
         let inPrayer = decider.inPrayer
+        let prayingRecently = decider.prayingRecently
 
         DispatchQueue.main.async {
-            self.isPrayingNow = inPrayer
+            self.isPrayingNow = prayingRecently
             self.onWindowResult?(isPraying ? "Praying" : "NotPraying", probability, inPrayer)
             if let ended { self.onPrayerDetected?(ended) }
         }

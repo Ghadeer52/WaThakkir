@@ -4,7 +4,7 @@
 //
 //  The model gives one label per 5-second window and mostly sees the prayer's movements.
 //  A whole prayer is counted when enough "Praying" windows (the takbīr included) fall
-//  inside the prayer's time: Fajr 4 in 2 min, Dhuhr/Asr/Isha 10 in 10 min, Maghrib 7 in 10 min.
+//  inside the prayer's time: Fajr 4 in 3 min, Dhuhr/Asr/Isha 10 in 10 min, Maghrib 7 in 10 min.
 //
 
 import Foundation
@@ -42,14 +42,14 @@ private struct Run {
 struct PrayerEndDeciderTests {
 
     @Test func rulesMatchEachPrayer() {
-        #expect(PrayerRule.rule(for: .fajr) == PrayerRule(movements: 4, withinWindows: 24))
+        #expect(PrayerRule.rule(for: .fajr) == PrayerRule(movements: 4, withinWindows: 36))
         #expect(PrayerRule.rule(for: .maghrib) == PrayerRule(movements: 7, withinWindows: 120))
         for prayer in [Prayer.dhuhr, .asr, .isha] {
             #expect(PrayerRule.rule(for: prayer) == PrayerRule(movements: 10, withinWindows: 120))
         }
     }
 
-    @Test func fajrCountsFourMovementsInTwoMinutes() {
+    @Test func fajrCountsFourMovementsInThreeMinutes() {
         var run = Run(.fajr)
         run.feed([true, false, false, true, false, false, true, false])
         #expect(run.counted == nil)
@@ -62,8 +62,8 @@ struct PrayerEndDeciderTests {
 
     @Test func fajrMovementsTooFarApartDoNotCount() {
         var run = Run(.fajr)
-        // One movement every 40 seconds: never 4 inside 2 minutes.
-        for _ in 0..<10 { run.feed([true] + Array(repeating: false, count: 7)) }
+        // One movement every 65 seconds: never 4 inside 3 minutes.
+        for _ in 0..<10 { run.feed([true] + Array(repeating: false, count: 12)) }
         #expect(run.counted == nil)
     }
 
@@ -102,6 +102,16 @@ struct PrayerEndDeciderTests {
         #expect(run.counted == nil)         // the old movements were forgotten
         run.praying(1)
         #expect(run.counted != nil)
+    }
+
+    @Test func prayingRecentlyLastsOneMinute() {
+        var run = Run(.dhuhr)
+        run.praying(1)
+        run.quiet(11)
+        #expect(run.decider.prayingRecently)
+        run.quiet(1)
+        #expect(!run.decider.prayingRecently)
+        #expect(run.decider.inPrayer)       // still counted, just not praying now
     }
 
     @Test func resetForgetsEverything() {

@@ -11,7 +11,7 @@ struct DetectorWindow: Equatable {
     let label: String
     let probability: Double
 
-    /// A full minute of praying was seen and the prayer hasn't ended yet.
+    /// A movement was seen and the count for this prayer isn't complete yet.
     let inPrayer: Bool
 
     /// Counts windows since the session started.

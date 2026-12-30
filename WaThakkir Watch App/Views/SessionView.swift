@@ -1,6 +1,7 @@
 import SwiftUI
 
 /// The prayer session: a progress ring over the hour, and the time left near the end.
+/// Tapping it asks "did you pray?".
 struct SessionView: View {
     @Environment(PrayerViewModel.self) private var viewModel
     @Environment(\.isLuminanceReduced) private var isDimmed
@@ -30,6 +31,10 @@ struct SessionView: View {
             }
         }
         .opacity(isDimmed ? 0.5 : 1)
+        .contentShape(Rectangle())
+        .onTapGesture { viewModel.tapSession(prayer) }
+        .accessibilityAddTraits(.isButton)
+        .accessibilityHint("اضغط إذا خلصت صلاتك")
         .appTitle()
     }
 
@@ -42,7 +47,7 @@ struct SessionView: View {
                 Text(String(format: "p(Praying) %.2f · #%d", window.probability, window.number))
                     .font(.system(size: 10))
                     .foregroundStyle(.secondary)
-                Text(window.inPrayer ? "prayer under way" : "no prayer yet")
+                Text(window.inPrayer ? "counting" : "no movement yet")
                     .font(.system(size: 10))
                     .foregroundStyle(.secondary)
             }

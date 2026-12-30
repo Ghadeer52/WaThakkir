@@ -184,6 +184,11 @@ final class PrayerViewModel {
         send(.tappedInToday(.now), to: prayer)
     }
  
+    /// Tapped the ring during a session: asks "did you pray?" without waiting.
+    func tapSession(_ prayer: Prayer) {
+        send(.tappedSession(.now), to: prayer)
+    }
+
     /// After the ✓ screen.
     func dismissFinished() {
         justFinished = nil
@@ -313,7 +318,7 @@ final class PrayerViewModel {
         session.start()
  
         // Both callbacks already arrive on the main thread.
-        let newDetector = PrayerMotionDetector()
+        let newDetector = PrayerMotionDetector(prayer: prayer)
         newDetector.onPrayerDetected = { [weak self] time in
             self?.send(.liveEndDetected(time), to: prayer)
         }

@@ -177,6 +177,48 @@ struct LongSessionTests {
     }
 }
 
+// MARK: - Tapping the ring
+
+struct TapSessionTests {
+
+    private func session() -> PrayerFlow {
+        var flow = asr()
+        flow.handle(.tappedStart(at(5)))
+        return flow
+    }
+
+    @Test func tapAsksAndYesClosesTheSession() {
+        var flow = session()
+        #expect(flow.handle(.tappedSession(at(12))) == [.ask(.duringSession)])
+        #expect(screen(flow, at: 12) == .confirm(.asr, .duringSession))
+
+        let effects = flow.handle(.answer(yes: true, at(12)))
+        #expect(effects.contains(.stopSession))
+        #expect(effects.contains(.save(.completed(at: at(12), source: .confirmedByUser))))
+    }
+
+    @Test func noKeepsTheSessionRunning() {
+        var flow = session()
+        flow.handle(.tappedSession(at(12)))
+        flow.handle(.answer(yes: false, at(12)))
+        #expect(flow.phase == .tracking(since: at(5), nextAsk: at(22)))
+    }
+
+    // The model already counted the prayer: keep the time it saw.
+    @Test func tapDuringTheWaitConfirmsTheDetectedPrayer() {
+        var flow = session()
+        flow.handle(.liveEndDetected(at(11)))
+        #expect(flow.handle(.tappedSession(at(12))) == [.cancelGrace, .askDetected(at(11))])
+        let effects = flow.handle(.answer(yes: true, at(13)))
+        #expect(effects.contains(.save(.completed(at: at(11), source: .detectedConfirmed))))
+    }
+
+    @Test func tapWithoutASessionDoesNothing() {
+        var flow = asr()
+        #expect(flow.handle(.tappedSession(at(3))).isEmpty)
+    }
+}
+
 // MARK: - End rules (unchanged)
 
 struct EndRuleTests {

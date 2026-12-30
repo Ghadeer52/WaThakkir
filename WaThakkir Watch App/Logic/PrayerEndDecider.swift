@@ -26,7 +26,7 @@ nonisolated struct PrayerRule: Equatable {
 
     static func rule(for prayer: Prayer) -> PrayerRule {
         switch prayer {
-        case .fajr:                  PrayerRule(movements: 4,  withinWindows: windows(minutes: 2))
+        case .fajr:                  PrayerRule(movements: 4,  withinWindows: windows(minutes: 3))
         case .maghrib:               PrayerRule(movements: 7,  withinWindows: windows(minutes: 10))
         case .dhuhr, .asr, .isha:    PrayerRule(movements: 10, withinWindows: windows(minutes: 10))
         }
@@ -39,6 +39,10 @@ nonisolated struct PrayerEndDecider {
 
     /// True while a takbīr was seen recently and the count isn't complete yet.
     var inPrayer: Bool { recent.contains(true) }
+
+    /// True while the last "Praying" window was less than a minute ago (12 x 5 s).
+    /// Checked after the 5-minute wait: older movements must not make him wait again.
+    var prayingRecently: Bool { recent.suffix(12).contains(true) }
 
     private var recent: [Bool] = []        // last `rule.withinWindows` results: true = Praying
 
