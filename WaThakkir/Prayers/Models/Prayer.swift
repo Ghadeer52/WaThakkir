@@ -11,11 +11,11 @@ enum Prayer: Int, CaseIterable {
 
     var name: String {
         switch self {
-        case .fajr: "الفجر"
-        case .dhuhr: "الظهر"
-        case .asr: "العصر"
-        case .maghrib: "المغرب"
-        case .isha: "العشاء"
+        case .fajr: String(localized: "الفجر")
+        case .dhuhr: String(localized: "الظهر")
+        case .asr: String(localized: "العصر")
+        case .maghrib: String(localized: "المغرب")
+        case .isha: String(localized: "العشاء")
         }
     }
 }
@@ -35,7 +35,9 @@ enum PrayerTab: CaseIterable, Hashable {
     case today
 
     var title: String {
-        self == .today ? "صلواتي اليوم" : "صلواتي أمس"
+        self == .today
+            ? String(localized: "صلواتي اليوم")
+            : String(localized: "صلواتي أمس")
     }
 }
 

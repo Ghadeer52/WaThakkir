@@ -170,7 +170,7 @@ final class HomeLocationViewModel {
 
                 self.errorMessage =
                     self.location.errorMessage
-                    ?? "تعذر تحديد موقعك، يمكنك اختيار مدينتك يدوياً."
+                    ?? String(localized: "تعذر تحديد موقعك، يمكنك اختيار مدينتك يدوياً.")
 
                 self.showPrompt = true
 
@@ -193,7 +193,7 @@ final class HomeLocationViewModel {
                 self.errorMessage =
                     (error as? CityResolverError)?
                         .errorDescription
-                    ?? "تعذر تحديد مدينتك، يمكنك اختيارها يدوياً."
+                    ?? String(localized: "تعذر تحديد مدينتك، يمكنك اختيارها يدوياً.")
 
                 self.showPrompt = true
             }

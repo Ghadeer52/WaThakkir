@@ -28,13 +28,18 @@ struct SessionView: View {
                     }
                     if PrayerViewModel.showDetectorDebug { detectorDebug }
                 }
+                // Large text shrinks a little to stay inside the ring.
+                .minimumScaleFactor(0.6)
+                .padding(.horizontal, 20)
             }
         }
         .opacity(isDimmed ? 0.5 : 1)
         .contentShape(Rectangle())
         .onTapGesture { viewModel.tapSession(prayer) }
+        .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
         .accessibilityHint("اضغط إذا خلصت صلاتك")
+        .accessibilityAction { viewModel.tapSession(prayer) }
         .appTitle()
     }
 
@@ -56,11 +61,8 @@ struct SessionView: View {
     }
 
     private func remainingText(_ seconds: TimeInterval) -> String {
-        let minutes = Int((seconds / 60).rounded(.up))
-        switch minutes {
-        case ...1: return "باقي دقيقة"
-        case 2: return "باقي دقيقتين"
-        default: return "باقي \(minutes.arabicDigits) دقايق"
-        }
+        let minutes = max(1, Int((seconds / 60).rounded(.up)))
+        // The plural forms (دقيقة، دقيقتين، دقايق) are in Localizable.xcstrings.
+        return String(localized: "باقي \(minutes) دقيقة", locale: Locale(identifier: "ar_SA"))
     }
 }

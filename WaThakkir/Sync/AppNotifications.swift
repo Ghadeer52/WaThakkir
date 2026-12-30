@@ -148,10 +148,10 @@ final class AppNotifications: NSObject,
 
             let content = UNMutableNotificationContent()
 
-            content.title = "تم ربط الساعة ⌚"
+            content.title = String(localized: "تم ربط الساعة ⌚")
 
             content.body =
-                "بنذكّرك بالصلاة على ساعتك"
+                String(localized: "بنذكّرك بالصلاة على ساعتك")
 
             content.sound = .default
 

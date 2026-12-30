@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import Accessibility
 import CoreLocation
 import UserNotifications
 import Combine
@@ -51,6 +52,15 @@ struct SettingsSheet: View {
     // MARK: - Colors
 
     private let gold = Color(.appYellow)
+
+    // MARK: - Dynamic Type
+
+    @Environment(\.dynamicTypeSize)
+    private var typeSize
+
+    /// The row icons grow with the text beside them.
+    @ScaledMetric(relativeTo: .body)
+    private var iconSize: CGFloat = 29
 
     // MARK: - Main Interface
 
@@ -276,6 +286,16 @@ struct SettingsSheet: View {
             vm.hasChanges || saving
         )
 
+        // MARK: - VoiceOver Announcements
+
+        .onChange(of: cityError) { _, error in
+
+            if let error {
+
+                announce(error)
+            }
+        }
+
         // MARK: - City Picker
 
         .sheet(isPresented: $showCities) {
@@ -422,6 +442,7 @@ struct SettingsSheet: View {
                         Image(
                             systemName: "arrow.clockwise"
                         )
+                        .accessibilityHidden(true)
 
                         Text("تحديث موقعي الحالي")
                     }
@@ -454,6 +475,7 @@ struct SettingsSheet: View {
                                 .footnote.weight(.semibold)
                             )
                             .foregroundStyle(.tertiary)
+                            .accessibilityHidden(true)
                         }
 
                     } label: {
@@ -562,15 +584,7 @@ struct SettingsSheet: View {
 
             // MARK: - Notification Status
 
-            HStack {
-
-                row(
-                    "التنبيهات",
-                    icon: "bell.badge.fill",
-                    color: .orange
-                )
-
-                Spacer()
+            LabeledContent {
 
                 if requestingNotifications {
 
@@ -586,6 +600,14 @@ struct SettingsSheet: View {
                                 : Color.secondary
                         )
                 }
+
+            } label: {
+
+                row(
+                    "التنبيهات",
+                    icon: "bell.badge.fill",
+                    color: .orange
+                )
             }
 
             // MARK: - Enable Notifications
@@ -611,21 +633,29 @@ struct SettingsSheet: View {
 
             // MARK: - Reminder Interval
 
-            HStack {
+            reminderLayout {
 
                 row(
                     "ذكّرني بعد",
                     icon: "bell.fill",
                     color: .red
                 )
-                .lineLimit(1)
+                .lineLimit(
+                    typeSize.isAccessibilitySize ? nil : 1
+                )
+                .accessibilityHidden(true)
 
-                Spacer()
+                if !typeSize.isAccessibilitySize {
 
+                    Spacer()
+                }
+
+                // The stepper reads the label and the value.
                 Text("\(vm.snoozeMinutes) د")
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
                     .fixedSize()
+                    .accessibilityHidden(true)
 
                 Stepper(
                     "",
@@ -635,7 +665,7 @@ struct SettingsSheet: View {
                 )
                 .labelsHidden()
                 .fixedSize()
-                .accessibilityLabel("وقت التذكير")
+                .accessibilityLabel("ذكّرني بعد")
                 .accessibilityValue(
                     "\(vm.snoozeMinutes) دقيقة"
                 )
@@ -757,6 +787,14 @@ struct SettingsSheet: View {
         }
     }
 
+    // MARK: - VoiceOver
+
+    /// Results that appear on screen without moving VoiceOver.
+    private func announce(_ text: String) {
+
+        AccessibilityNotification.Announcement(text).post()
+    }
+
     // MARK: - Notification Status
 
     private var notificationsEnabled: Bool {
@@ -771,23 +809,23 @@ struct SettingsSheet: View {
 
         case .authorized, .ephemeral:
 
-            return "مفعّلة"
+            return String(localized: "مفعّلة")
 
         case .provisional:
 
-            return "صامتة"
+            return String(localized: "صامتة")
 
         case .denied:
 
-            return "غير مفعّلة"
+            return String(localized: "غير مفعّلة")
 
         case .notDetermined:
 
-            return "لم تُفعّل بعد"
+            return String(localized: "لم تُفعّل بعد")
 
         @unknown default:
 
-            return "غير متاحة"
+            return String(localized: "غير متاحة")
         }
     }
 
@@ -797,26 +835,41 @@ struct SettingsSheet: View {
 
         if !sync.isPaired {
 
-            return "غير مربوطة"
+            return String(localized: "غير مربوطة")
         }
 
         if !sync.isWatchAppInstalled {
 
-            return "التطبيق غير مثبّت"
+            return String(localized: "التطبيق غير مثبّت")
         }
 
         if sync.isConnected {
 
-            return "مربوطة"
+            return String(localized: "مربوطة")
         }
 
-        return "بانتظار التحقق"
+        return String(localized: "بانتظار التحقق")
+    }
+
+    // MARK: - Reminder Row Layout
+
+    /// One row, or stacked at the accessibility text sizes.
+    private var reminderLayout: AnyLayout {
+
+        typeSize.isAccessibilitySize
+            ? AnyLayout(
+                VStackLayout(
+                    alignment: .leading,
+                    spacing: 10
+                )
+            )
+            : AnyLayout(HStackLayout())
     }
 
     // MARK: - Settings Row
 
     private func row(
-        _ title: String,
+        _ title: LocalizedStringKey,
         icon: String,
         color: Color
     ) -> some View {
@@ -830,21 +883,22 @@ struct SettingsSheet: View {
             Image(systemName: icon)
                 .font(
                     .system(
-                        size: 14,
+                        size: iconSize * 14 / 29,
                         weight: .semibold
                     )
                 )
                 .foregroundStyle(.white)
                 .frame(
-                    width: 29,
-                    height: 29
+                    width: iconSize,
+                    height: iconSize
                 )
                 .background(
                     color.gradient,
                     in: RoundedRectangle(
-                        cornerRadius: 7
+                        cornerRadius: iconSize * 7 / 29
                     )
                 )
+                .accessibilityHidden(true)
         }
     }
 
@@ -922,7 +976,7 @@ struct SettingsSheet: View {
         else {
 
             cityError = location.errorMessage
-                ?? "تعذر تحديد موقعك"
+                ?? String(localized: "تعذر تحديد موقعك")
 
             return
         }
@@ -954,7 +1008,7 @@ struct SettingsSheet: View {
 
             cityError =
                 (error as? CityResolverError)?.errorDescription
-                ?? "تعذر تحديد مدينتك. اخترها يدوياً."
+                ?? String(localized: "تعذر تحديد مدينتك. اخترها يدوياً.")
         }
     }
 
@@ -1093,6 +1147,8 @@ struct SettingsSheet: View {
         let connected = await sync.checkConnection()
 
         checkingWatch = false
+
+        announce(watchStatus)
 
         if connected {
 

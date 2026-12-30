@@ -15,6 +15,7 @@ struct PrayerListView: View {
                             PrayerRow(item: item)
                         }
                         .buttonStyle(.plain)
+                        .accessibilityHint("يسألك إذا صليتها")
                     } else {
                         PrayerRow(item: item)
                     }
@@ -40,7 +41,7 @@ struct PrayerListView: View {
     }
 
     private var title: String {
-        "صلاتي \(viewModel.prayedCount.arabicDigits) من \(Prayer.allCases.count.arabicDigits)"
+        String(localized: "صلاتي \(viewModel.prayedCount.arabicDigits) من \(Prayer.allCases.count.arabicDigits)")
     }
 
     private func isTappable(_ item: TodayItem) -> Bool {

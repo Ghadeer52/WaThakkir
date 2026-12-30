@@ -445,15 +445,15 @@ enum PrayerScheduleError: LocalizedError {
 
         case .invalidDate:
 
-            return "تعذر تحديد التاريخ"
+            return String(localized: "تعذر تحديد التاريخ")
 
         case .dateUnavailable:
 
-            return "مواقيت الصلاة غير متوفرة لهذا التاريخ"
+            return String(localized: "مواقيت الصلاة غير متوفرة لهذا التاريخ")
 
         case .invalidSchedule:
 
-            return "تعذر التحقق من صحة مواقيت الصلاة"
+            return String(localized: "تعذر التحقق من صحة مواقيت الصلاة")
         }
     }
 }

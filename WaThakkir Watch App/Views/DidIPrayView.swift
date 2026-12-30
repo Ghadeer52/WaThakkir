@@ -12,6 +12,7 @@ struct DidIPrayView: View {
                 Image(systemName: "checkmark.circle.fill")
                     .font(.title)
                     .foregroundStyle(Color.gold)
+                    .accessibilityHidden(true)
                 Text("نعم")
                     .font(.title)
                 Text("صليت \(prayer.arabicName) \(at.arabicTime)")
@@ -22,6 +23,7 @@ struct DidIPrayView: View {
                 Image(systemName: "waveform")
                     .font(.title2)
                     .foregroundStyle(Color.gold)
+                    .accessibilityHidden(true)
                 Text("ما لاحظنا\nصلاة \(prayer.arabicName)")
                     .font(.headline)
                     .multilineTextAlignment(.center)
@@ -46,6 +48,7 @@ struct DidIPrayView: View {
                 Image(systemName: "circle")
                     .font(.title2)
                     .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
                 Text("ما قدرنا نأكد\nصلاة \(prayer.arabicName)")
                     .font(.headline)
                     .multilineTextAlignment(.center)
@@ -58,6 +61,7 @@ struct DidIPrayView: View {
                 backButton
             }
         }
+        .scrollsWhenTall()
         .appTitle()
     }
 

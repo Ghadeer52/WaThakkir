@@ -22,6 +22,8 @@ struct AskPrayedView: View {
             Text("صليت \(prayer.arabicName)؟")
                 .font(.title3)
                 .foregroundStyle(Color.gold)
+                .multilineTextAlignment(.center)
+                .accessibilityAddTraits(.isHeader)
 
             ChoiceButtons(
                 primaryTitle: "نعم",
@@ -30,14 +32,15 @@ struct AskPrayedView: View {
                 onSecondary: { viewModel.answer(false, for: prayer) }
             )
         }
+        .scrollsWhenTall()
     }
 
     private var hint: String? {
         switch question {
         case .detected:
-            return "لاحظنا أنك صليت"
+            return String(localized: "لاحظنا أنك صليت")
         case .reason(.duringSession):
-            return "ما لاحظنا صلاة للحين"
+            return String(localized: "ما لاحظنا صلاة للحين")
         case .reason(.last):
             return PrayerNotifications.lastReminderLine(for: prayer)
         case .reason:

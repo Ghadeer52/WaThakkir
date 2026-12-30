@@ -221,7 +221,7 @@ final class SettingsViewModel {
 
     var cityName: String {
 
-        selectedCity?.nameAr ?? "اختر مدينة"
+        selectedCity?.nameAr ?? String(localized: "اختر مدينة")
     }
 
     var hasSelectedCity: Bool {

@@ -7,11 +7,16 @@ struct PrayerAlarmView: View {
 
     var body: some View {
         VStack(spacing: 4) {
-            Text("حان وقت")
-                .font(.footnote)
-            Text(prayer.arabicName)
-                .font(.title)
-                .foregroundStyle(Color.gold)
+            // One VoiceOver element: "حان وقت، الفجر".
+            VStack(spacing: 4) {
+                Text("حان وقت")
+                    .font(.footnote)
+                Text(prayer.arabicName)
+                    .font(.title)
+                    .foregroundStyle(Color.gold)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
 
             ChoiceButtons(
                 primaryTitle: "بصلي",
@@ -20,5 +25,6 @@ struct PrayerAlarmView: View {
                 onSecondary: { viewModel.remindLater(prayer) }
             )
         }
+        .scrollsWhenTall()
     }
 }

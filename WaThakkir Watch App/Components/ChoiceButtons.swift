@@ -2,8 +2,8 @@ import SwiftUI
 
 /// Stacked primary and secondary buttons.
 struct ChoiceButtons: View {
-    let primaryTitle: String
-    let secondaryTitle: String
+    let primaryTitle: LocalizedStringKey
+    let secondaryTitle: LocalizedStringKey
     let onPrimary: () -> Void
     let onSecondary: () -> Void
 

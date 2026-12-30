@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import Accessibility
 import CoreLocation
 import UserNotifications
 import CoreText
@@ -81,35 +82,53 @@ struct OnboardingView: View {
 
             } else {
 
-                VStack(spacing: 28) {
+                scrollingPage {
 
-                    dots
-                        .padding(.top, 24)
+                    VStack(spacing: 28) {
 
-                    Spacer()
+                        dots
+                            .padding(.top, 24)
 
-                    switch step {
+                        Spacer(minLength: 0)
 
-                    case .welcome:
-                        EmptyView()
+                        switch step {
 
-                    case .location:
-                        locationPage
+                        case .welcome:
+                            EmptyView()
 
-                    case .notifications:
-                        notificationsPage
+                        case .location:
+                            locationPage
 
-                    case .watch:
-                        watchPage
+                        case .notifications:
+                            notificationsPage
+
+                        case .watch:
+                            watchPage
+                        }
+
+                        Spacer(minLength: 0)
                     }
-
-                    Spacer()
+                    .padding(.horizontal, 28)
                 }
-                .padding(.horizontal, 28)
                 .transition(.opacity)
             }
         }
         .animation(.easeInOut(duration: 0.35), value: step)
+
+        // MARK: - VoiceOver
+
+        .onChange(of: step) { _, _ in
+
+            // Moves VoiceOver to the new page.
+            AccessibilityNotification.ScreenChanged().post()
+        }
+
+        .onChange(of: cityError) { _, error in
+
+            if let error {
+                announce(error)
+            }
+        }
 
         // MARK: - Manual City Selection
 
@@ -201,70 +220,94 @@ struct OnboardingView: View {
 
             let compact = geo.size.height < 700
 
-            VStack(spacing: 0) {
-
-                Spacer(minLength: 24)
-
-                // MARK: - Welcome Branding
+            ScrollView {
 
                 VStack(spacing: 0) {
 
-                    welcomeLogo(compact: compact)
+                    Spacer(minLength: 24)
 
-                    Text(verbatim: "وَذَكِّرْ")
-                        .font(Self.titleFont)
-                        .foregroundStyle(.white)
-                        .fixedSize()
-                        .frame(minHeight: 100)
-                        .padding(.top, 8)
-                        .accessibilityLabel("وذكّر")
+                    // MARK: - Welcome Branding
 
-                    // MARK: - Welcome Description
+                    VStack(spacing: 0) {
 
-                    VStack(spacing: 10) {
+                        welcomeLogo(compact: compact)
 
-                        Text("معك في كل صلاة")
-                            .font(
-                                .system(
-                                    size: 21,
-                                    weight: .medium
-                                )
-                            )
+                        Text(verbatim: "وَذَكِّرْ")
+                            .font(Self.titleFont)
                             .foregroundStyle(.white)
+                            .fixedSize()
+                            .frame(minHeight: 100)
+                            .padding(.top, 8)
+                            .accessibilityLabel("وذكّر")
 
-                        Text("تذكير في وقته، ومتابعة بكل يسر.")
-                            .font(
-                                .system(
-                                    size: 16,
-                                    weight: .regular
+                        // MARK: - Welcome Description
+
+                        VStack(spacing: 10) {
+
+                            Text("معك في كل صلاة")
+                                .font(.title3.weight(.medium))
+                                .foregroundStyle(.white)
+                                .multilineTextAlignment(.center)
+
+                            Text("تذكير في وقته، ومتابعة بكل يسر.")
+                                .font(.callout)
+                                .foregroundStyle(
+                                    .white.opacity(0.72)
                                 )
-                            )
-                            .foregroundStyle(
-                                .white.opacity(0.72)
-                            )
-                            .multilineTextAlignment(.center)
-                            .fixedSize(
-                                horizontal: false,
-                                vertical: true
-                            )
+                                .multilineTextAlignment(.center)
+                                .fixedSize(
+                                    horizontal: false,
+                                    vertical: true
+                                )
+                        }
+                        .padding(.top, compact ? 16 : 24)
                     }
-                    .padding(.top, compact ? 16 : 24)
+
+                    Spacer(minLength: 24)
+
+                    // MARK: - Start Button
+
+                    mainButton("ابدأ", icon: nil) {
+                        step = .location
+                    }
+                    .padding(.bottom, compact ? 40 : 76)
                 }
-
-                Spacer(minLength: 24)
-
-                // MARK: - Start Button
-
-                mainButton("ابدأ", icon: nil) {
-                    step = .location
-                }
-                .padding(.bottom, compact ? 40 : 76)            }
-            .frame(
-                maxWidth: .infinity,
-                maxHeight: .infinity
-            )
-            .padding(.horizontal, 28)
+                .frame(
+                    maxWidth: .infinity,
+                    minHeight: geo.size.height
+                )
+                .padding(.horizontal, 28)
+            }
+            .scrollBounceBehavior(.basedOnSize)
         }
+    }
+
+    // MARK: - Scrolling Page
+
+    /// Fills the screen, and scrolls only when large text doesn't fit.
+    private func scrollingPage<Content: View>(
+        @ViewBuilder content: @escaping () -> Content
+    ) -> some View {
+
+        GeometryReader { geo in
+
+            ScrollView {
+
+                content()
+                    .frame(
+                        maxWidth: .infinity,
+                        minHeight: geo.size.height
+                    )
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
+    }
+
+    // MARK: - VoiceOver Announcement
+
+    private func announce(_ text: String) {
+
+        AccessibilityNotification.Announcement(text).post()
     }
 
     // MARK: - Welcome Logo
@@ -495,7 +538,7 @@ struct OnboardingView: View {
 
     // MARK: - Watch Description
 
-    private var watchText: String {
+    private var watchText: LocalizedStringKey {
 
         if sync.isConnected {
             return "كل شي جاهز، بنذكّرك بالصلاة على ساعتك"
@@ -535,15 +578,27 @@ struct OnboardingView: View {
                     )
             }
         }
-        .accessibilityHidden(true)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            "الخطوة \(stepNumber) من ٣"
+        )
+    }
+
+    private var stepNumber: Int {
+
+        switch step {
+        case .welcome, .location: 1
+        case .notifications: 2
+        case .watch: 3
+        }
     }
 
     // MARK: - Page Header
 
     private func header(
         icon: String,
-        title: String,
-        text: String
+        title: LocalizedStringKey,
+        text: LocalizedStringKey
     ) -> some View {
 
         VStack(spacing: 14) {
@@ -552,14 +607,18 @@ struct OnboardingView: View {
                 .font(.system(size: 56))
                 .foregroundStyle(gold)
                 .frame(height: 70)
+                .accessibilityHidden(true)
 
             Text(title)
                 .font(
                     .custom(
                         "GeezaPro-Bold",
-                        size: 30
+                        size: 30,
+                        relativeTo: .title
                     )
                 )
+                .multilineTextAlignment(.center)
+                .accessibilityAddTraits(.isHeader)
 
             Text(text)
                 .font(.title3)
@@ -572,7 +631,7 @@ struct OnboardingView: View {
     // MARK: - Status Label
 
     private func statusLabel(
-        _ text: String,
+        _ text: LocalizedStringKey,
         ok: Bool
     ) -> some View {
 
@@ -591,7 +650,7 @@ struct OnboardingView: View {
     // MARK: - Primary Button
 
     private func mainButton(
-        _ title: String,
+        _ title: LocalizedStringKey,
         icon: String?,
         loading: Bool = false,
         action: @escaping () -> Void
@@ -610,9 +669,11 @@ struct OnboardingView: View {
 
                     if let icon {
                         Image(systemName: icon)
+                            .accessibilityHidden(true)
                     }
 
                     Text(title)
+                        .multilineTextAlignment(.center)
                 }
             }
             .font(.title3.weight(.semibold))
@@ -625,12 +686,19 @@ struct OnboardingView: View {
         .tint(gold)
         .foregroundStyle(.black)
         .disabled(loading)
+        // The title is hidden while loading, so VoiceOver keeps it here.
+        .accessibilityLabel(Text(title))
+        .accessibilityValue(
+            loading
+                ? Text("جارٍ التحميل")
+                : Text(verbatim: "")
+        )
     }
 
     // MARK: - Secondary Button
 
     private func secondButton(
-        _ title: String,
+        _ title: LocalizedStringKey,
         action: @escaping () -> Void
     ) -> some View {
 
@@ -678,7 +746,7 @@ struct OnboardingView: View {
 
             cityError =
                 (error as? CityResolverError)?.errorDescription
-                ?? "تعذر تحديد مدينتك. اخترها يدوياً."
+                ?? String(localized: "تعذر تحديد مدينتك. اخترها يدوياً.")
         }
     }
 
@@ -694,6 +762,12 @@ struct OnboardingView: View {
 
         checking = false
         checkedOnce = true
+
+        announce(
+            sync.isConnected
+                ? String(localized: "الساعة مربوطة")
+                : String(localized: "الساعة ما ردّت")
+        )
 
         if connected {
             AppNotifications.shared.watchConnected()

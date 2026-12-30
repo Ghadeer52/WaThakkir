@@ -16,6 +16,8 @@ struct ContentView: View {
             screen
         }
         .environment(\.layoutDirection, .rightToLeft)
+        // Arabic digits and plurals, whatever the watch's region is.
+        .environment(\.locale, Locale(identifier: "ar_SA"))
     }
 
     @ViewBuilder

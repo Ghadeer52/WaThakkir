@@ -327,7 +327,7 @@ final class PrayerViewModel {
                     if offset == 0 {
 
                         self?.loadError =
-                            "تعذر تحميل مواقيت اليوم"
+                            String(localized: "تعذر تحميل مواقيت اليوم")
 
                         break
                     }
@@ -1285,7 +1285,66 @@ final class PrayerViewModel {
         formattedTime(entry.time)
     }
 
+    // MARK: - Spoken Time (VoiceOver)
+
+    /// "٥:١٥ صباحاً" instead of "٥:١٥ ص".
+    func spokenTime(
+        _ entry: PrayerEntry
+    ) -> String {
+
+        let hour = schedule.calendar.component(
+            .hour,
+            from: entry.time
+        )
+
+        let time = clockText(entry.time)
+
+        return hour < 12
+            ? String(localized: "\(time) صباحاً")
+            : String(localized: "\(time) مساءً")
+    }
+
+    /// "ساعة و١٧ دقيقة" instead of "١:١٧:٠٠", without the seconds.
+    func spokenCountdown(
+        _ entry: PrayerEntry
+    ) -> String? {
+
+        guard case .upcoming = state(entry) else {
+            return nil
+        }
+
+        let remaining = max(
+            1,
+            entry.time.timeIntervalSince(now)
+        )
+
+        let minutes = Int((remaining / 60).rounded(.up))
+
+        return Duration.seconds(minutes * 60).formatted(
+            .units(
+                allowed: [.hours, .minutes],
+                width: .wide
+            )
+            .locale(Locale(identifier: "ar_SA"))
+        )
+    }
+
     private func formattedTime(
+        _ date: Date
+    ) -> String {
+
+        let hour = schedule.calendar.component(
+            .hour,
+            from: date
+        )
+
+        return hour < 12
+            ? String(localized: "\(clockText(date)) ص")
+            : String(localized: "\(clockText(date)) م")
+    }
+
+    /// "٥:١٥", without ص or م.
+    private func clockText(
         _ date: Date
     ) -> String {
 
@@ -1302,7 +1361,7 @@ final class PrayerViewModel {
         return clock(
             hour % 12 == 0 ? 12 : hour % 12,
             minute
-        ) + (hour < 12 ? " ص" : " م")
+        )
     }
 
     // MARK: - Arabic Numerals
@@ -1382,27 +1441,13 @@ final class PrayerViewModel {
             (seconds + 59) / 60
         )
 
-        switch minutes {
+        // The Arabic plural forms (دقيقة، دقيقتان، دقائق) are in Localizable.xcstrings.
 
-        case 1:
-
-            return "دقيقة واحدة"
-
-        case 2:
-
-            return "دقيقتان"
-
-        case 3...10:
-
-            return digits(
-                "\(minutes) دقائق"
+        return digits(
+            String(
+                localized: "\(minutes) دقيقة",
+                locale: Locale(identifier: "ar_SA")
             )
-
-        default:
-
-            return digits(
-                "\(minutes) دقيقة"
-            )
-        }
+        )
     }
 }

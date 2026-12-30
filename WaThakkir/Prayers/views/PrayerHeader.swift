@@ -202,6 +202,10 @@ struct PrayerHeader: View {
         .padding(.horizontal, 24)
         .padding(.top, compact ? 6 : 16)
         .padding(.bottom, compact ? 10 : 18)
+
+        // The header doesn't scroll, so its text stops growing here
+        // to leave room for the prayer cards.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     }
 
     // MARK: - Settings Icon
@@ -241,6 +245,13 @@ struct PrayerHeader: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("الإعدادات")
+            .accessibilityShowsLargeContentViewer {
+
+                Label(
+                    "الإعدادات",
+                    systemImage: "gearshape"
+                )
+            }
 
         } else {
 

@@ -16,5 +16,6 @@ struct ProgressRing: View {
         }
         .padding(4)
         .environment(\.layoutDirection, .leftToRight)
+        .accessibilityHidden(true)
     }
 }
