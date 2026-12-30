@@ -213,7 +213,7 @@ struct ContentView: View {
 
             Text(
                 homeLocation.errorMessage
-                ?? "لعرض مواقيت الصلاة حسب مدينتك، يمكنك استخدام موقعك الحالي أو اختيار مدينتك يدوياً."
+                ?? String(localized: "لعرض مواقيت الصلاة حسب مدينتك، يمكنك استخدام موقعك الحالي أو اختيار مدينتك يدوياً.")
             )
         }
         // MARK: - Load Saved City
@@ -408,7 +408,8 @@ struct ContentView: View {
                                 .font(
                                     .custom(
                                         "GeezaPro-Bold",
-                                        size: 23 * scale
+                                        size: 23 * scale,
+                                        relativeTo: .title2
                                     )
                                 )
 
@@ -432,9 +433,15 @@ struct ContentView: View {
                             24 * scale
                         )
 
+                        .padding(
+                            .vertical,
+                            8 * scale
+                        )
+
+                        .frame(width: 396 * scale)
+
                         .frame(
-                            width: 396 * scale,
-                            height: 86 * scale
+                            minHeight: 86 * scale
                         )
 
                         .background(

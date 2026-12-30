@@ -17,6 +17,7 @@ struct SetupView: View {
                 .foregroundStyle(.secondary)
         }
         .multilineTextAlignment(.center)
+        .scrollsWhenTall()
         .appTitle()
     }
 }

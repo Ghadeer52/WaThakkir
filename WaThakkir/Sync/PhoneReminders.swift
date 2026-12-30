@@ -76,7 +76,7 @@ enum PhoneReminders {
 
         let yes = UNNotificationAction(
             identifier: yesAction,
-            title: "نعم، صليتها",
+            title: String(localized: "نعم، صليتها"),
             options: []
         )
 
@@ -488,12 +488,12 @@ enum PhoneReminders {
         case .prayerStart:
 
             content.title =
-                "حان الآن وقت صلاة \(reminder.prayer.name)"
+                String(localized: "حان الآن وقت صلاة \(reminder.prayer.name)")
 
         case .reminder:
 
             content.title =
-                "صليت \(reminder.prayer.name)؟"
+                String(localized: "صليت \(reminder.prayer.name)؟")
         }
 
         content.sound = .default

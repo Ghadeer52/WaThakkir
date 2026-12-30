@@ -143,15 +143,15 @@ enum CityResolverError: LocalizedError {
 
         case .cityNotFound:
 
-            return "تعذر تحديد مدينتك. اخترها يدوياً."
+            return String(localized: "تعذر تحديد مدينتك. اخترها يدوياً.")
 
         case .unsupportedCountry:
 
-            return "مواقيت الصلاة متاحة حالياً داخل المملكة العربية السعودية فقط."
+            return String(localized: "مواقيت الصلاة متاحة حالياً داخل المملكة العربية السعودية فقط.")
 
         case .unsupportedCity:
 
-            return "تعذر تحديد المدينة بدقة. اخترها من القائمة."
+            return String(localized: "تعذر تحديد المدينة بدقة. اخترها من القائمة.")
         }
     }
 }

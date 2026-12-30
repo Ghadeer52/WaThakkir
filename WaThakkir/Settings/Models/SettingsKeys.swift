@@ -38,13 +38,13 @@ enum PrayerCalendarType: String, CaseIterable, Identifiable {
         switch self {
 
         case .system:
-            return "حسب إعدادات الجهاز"
+            return String(localized: "حسب إعدادات الجهاز")
 
         case .hijri:
-            return "هجري"
+            return String(localized: "هجري")
 
         case .gregorian:
-            return "ميلادي"
+            return String(localized: "ميلادي")
         }
     }
 

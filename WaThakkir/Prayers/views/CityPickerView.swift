@@ -152,9 +152,7 @@ struct CityPickerView: View {
 
                                     Text(region)
 
-                                        .font(
-                                            .system(size: 17)
-                                        )
+                                        .font(.body)
 
                                     Spacer()
                                 }
@@ -252,6 +250,7 @@ struct CityPickerView: View {
                     Button { dismiss() } label: {
                         Image(systemName: "xmark")
                     }
+                    .accessibilityLabel("إغلاق")
                 }
             }
         }
@@ -294,12 +293,7 @@ struct CityPickerView: View {
 
                     Text(place.city.nameAr)
 
-                        .font(
-                            .system(
-                                size: 17,
-                                weight: .medium
-                            )
-                        )
+                        .font(.body.weight(.medium))
 
                         .foregroundStyle(.primary)
 
@@ -319,12 +313,9 @@ struct CityPickerView: View {
 
                     Image(systemName: "checkmark")
 
-                        .font(
-                            .system(
-                                size: 16,
-                                weight: .semibold
-                            )
-                        )
+                        .accessibilityHidden(true)
+
+                        .font(.callout.weight(.semibold))
 
                         .foregroundStyle(gold)
                 }
@@ -336,22 +327,24 @@ struct CityPickerView: View {
         }
 
         .buttonStyle(.plain)
+
+        // The checkmark alone says nothing in VoiceOver.
+        .accessibilityAddTraits(
+            selectedCityID == place.id
+                ? .isSelected
+                : []
+        )
     }
 
     // MARK: - Section Title
 
     private func sectionTitle(
-        _ title: String
+        _ title: LocalizedStringKey
     ) -> some View {
 
         Text(title)
 
-            .font(
-                .system(
-                    size: 15,
-                    weight: .semibold
-                )
-            )
+            .font(.subheadline.weight(.semibold))
 
             .foregroundStyle(gold)
 
@@ -653,12 +646,7 @@ private struct RegionCitiesView: View {
 
                     Text(place.city.nameAr)
 
-                        .font(
-                            .system(
-                                size: 17,
-                                weight: .medium
-                            )
-                        )
+                        .font(.body.weight(.medium))
 
                         .foregroundStyle(.primary)
 
@@ -678,6 +666,8 @@ private struct RegionCitiesView: View {
 
                     Image(systemName: "checkmark")
 
+                        .accessibilityHidden(true)
+
                         .foregroundStyle(gold)
                 }
             }
@@ -688,22 +678,24 @@ private struct RegionCitiesView: View {
         }
 
         .buttonStyle(.plain)
+
+        // The checkmark alone says nothing in VoiceOver.
+        .accessibilityAddTraits(
+            selectedCityID == place.id
+                ? .isSelected
+                : []
+        )
     }
 
     // MARK: - Section Title
 
     private func sectionTitle(
-        _ title: String
+        _ title: LocalizedStringKey
     ) -> some View {
 
         Text(title)
 
-            .font(
-                .system(
-                    size: 15,
-                    weight: .semibold
-                )
-            )
+            .font(.subheadline.weight(.semibold))
 
             .foregroundStyle(gold)
 

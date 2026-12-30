@@ -70,7 +70,7 @@ final class LocationService: NSObject, ObservableObject {
         location = nil
 
         errorMessage =
-            "تعذر الوصول إلى موقعك، يمكنك اختيار المدينة يدوياً"
+            String(localized: "تعذر الوصول إلى موقعك، يمكنك اختيار المدينة يدوياً")
     }
 
     // MARK: - Location Unavailable
@@ -82,7 +82,7 @@ final class LocationService: NSObject, ObservableObject {
         location = nil
 
         errorMessage =
-            "تعذر تحديد موقعك الحالي، يرجى المحاولة مرة أخرى"
+            String(localized: "تعذر تحديد موقعك الحالي، يرجى المحاولة مرة أخرى")
     }
 }
 

@@ -2,21 +2,31 @@ import SwiftUI
 
 /// One row on the main screen, styled by the prayer's mark.
 struct PrayerRow: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let item: TodayItem
 
     var body: some View {
-        HStack {
+        // Large text: the time goes under the name instead of being cut.
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+            : AnyLayout(HStackLayout())
+
+        layout {
             Text(item.prayer.arabicName)
                 .font(isHighlighted ? .title3 : .body)
 
-            Spacer()
+            if !typeSize.isAccessibilitySize {
+                Spacer()
+            }
 
             trailing
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .foregroundStyle(textColor)
         .padding(.horizontal, 12)
+        .padding(.vertical, typeSize.isAccessibilitySize ? 6 : 0)
         .frame(minHeight: isHighlighted ? 46 : 36)
-        .background(background, in: Capsule())
+        .background(background, in: RoundedRectangle(cornerRadius: 23))
         .accessibilityElement(children: .combine)
     }
 
@@ -34,6 +44,7 @@ struct PrayerRow: View {
             Text("الآن")
         case .next(let at):
             Text(at.arabicTime)
+                .accessibilityLabel("القادمة، \(at.arabicTime)")
         case .later:
             Image(systemName: "circle")
                 .foregroundStyle(.secondary)

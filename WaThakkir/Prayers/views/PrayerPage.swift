@@ -98,7 +98,8 @@ struct PrayerPage: View {
 
         .sheet(isPresented: $showWatchSettings) {
 
-            SettingsSheet(focusWatch: true)                .environment(
+            SettingsSheet(focusWatch: true)
+                .environment(
                     \.layoutDirection,
                     .rightToLeft
                 )
@@ -251,8 +252,16 @@ struct PrayerPage: View {
         )
 
         .accessibilityHint(
-            "اضغط لفتح الإعدادات"
+            "يفتح الإعدادات"
         )
+
+        .accessibilityShowsLargeContentViewer {
+
+            Label(
+                "الساعة",
+                systemImage: "applewatch"
+            )
+        }
     }
 
     // MARK: - Watch Icon
@@ -320,7 +329,12 @@ struct PrayerPage: View {
                             scale: scale,
 
                             isPrayerTime: isToday &&
-                                model.isPrayerTime(entry)
+                                model.isPrayerTime(entry),
+
+                            spokenTime: model.spokenTime(entry),
+
+                            spokenCountdown:
+                                model.spokenCountdown(entry)
 
                         ) {
 

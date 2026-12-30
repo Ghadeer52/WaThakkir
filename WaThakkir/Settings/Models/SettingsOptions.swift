@@ -5,10 +5,10 @@ enum Madhab: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .hanbali: "حنبلي"
-        case .shafii:  "شافعي"
-        case .maliki:  "مالكي"
-        case .hanafi:  "حنفي"
+        case .hanbali: String(localized: "حنبلي")
+        case .shafii:  String(localized: "شافعي")
+        case .maliki:  String(localized: "مالكي")
+        case .hanafi:  String(localized: "حنفي")
         }
     }
 }
@@ -18,8 +18,8 @@ enum PrayerPosture: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .standing: "واقف"
-        case .sitting:  "جالس"
+        case .standing: String(localized: "واقف")
+        case .sitting:  String(localized: "جالس")
         }
     }
 }

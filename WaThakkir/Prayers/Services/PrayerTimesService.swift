@@ -77,16 +77,16 @@ enum PrayerServiceError: LocalizedError {
         switch self {
 
         case .invalidURL:
-            return "تعذر إنشاء رابط مواقيت الصلاة"
+            return String(localized: "تعذر إنشاء رابط مواقيت الصلاة")
 
         case .invalidResponse:
-            return "تعذر قراءة استجابة الخادم"
+            return String(localized: "تعذر قراءة استجابة الخادم")
 
         case .serverError(let code):
-            return "حدث خطأ في الخادم (\(code))"
+            return String(localized: "حدث خطأ في الخادم (\(code))")
 
         case .emptyData:
-            return "مواقيت الصلاة غير متوفرة حالياً"
+            return String(localized: "مواقيت الصلاة غير متوفرة حالياً")
         }
     }
 }
