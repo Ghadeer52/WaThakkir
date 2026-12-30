@@ -5,8 +5,19 @@ import Foundation
 @MainActor
 final class PrayerScheduleService {
 
-    private let api = PrayerTimesService()
+    private typealias Schedule = PrayerTimesCache.CachedSchedule
+
     private let cache = PrayerTimesCache()
+    private let api = PrayerTimesService()
+
+    // MARK: - Shared Memory Storage
+
+    private static var saved: [String: Schedule] = [:]
+
+    private static var requests:
+        [String: Task<Schedule, Error>] = [:]
+
+    private static var failures: [String: Date] = [:]
 
     // MARK: - Saudi Calendar
 
@@ -21,241 +32,336 @@ final class PrayerScheduleService {
         return calendar
     }
 
-    // MARK: - Memory Storage
-
-    private var schedules:
-        [String: PrayerTimesCache.CachedSchedule] = [:]
-
-    private var lastFailedAttempt: [String: Date] = [:]
-
-    private var activeRequests:
-        [String: Task<PrayerTimesCache.CachedSchedule, Error>] = [:]
-
-    private let retryInterval: TimeInterval = 15 * 60
-
-    // MARK: - Get Prayer Times for a Specific Date
+    // MARK: - Get Prayer Times
 
     func prayerTimes(
         for date: Date,
-        city: PrayerCity
+        city: PrayerCity,
+        waitForRefresh: Bool = false
     ) async throws -> PrayerAPIResponse {
 
-        let components = calendar.dateComponents(
+        let parts = calendar.dateComponents(
             [.year, .month, .day],
             from: date
         )
 
-        guard let year = components.year,
-              let month = components.month,
-              let day = components.day
+        guard let year = parts.year,
+              let month = parts.month,
+              let day = parts.day
         else {
             throw PrayerScheduleError.invalidDate
         }
 
-        let schedule = try await annualSchedule(
-            city: city,
-            year: year
+        let key = "\(city.id)_\(year)"
+
+        let local = stored(
+            city.id,
+            year,
+            key
         )
+
+        let schedule: Schedule
+
+        // MARK: Use Saved Schedule First
+
+        if let local {
+
+            schedule = local
+
+            // Refresh silently when needed
+
+            if cache.needsRefresh(local),
+               canRetry(key) {
+
+                let task = download(
+                    city,
+                    year,
+                    key
+                )
+
+                if waitForRefresh,
+                   let fresh = try? await task.value {
+
+                    return try lookup(
+                        fresh,
+                        year,
+                        month,
+                        day
+                    )
+                }
+            }
+
+        } else {
+
+            // First download for this city and year
+
+            schedule = try await download(
+                city,
+                year,
+                key
+            ).value
+        }
+
+        return try lookup(
+            schedule,
+            year,
+            month,
+            day
+        )
+    }
+
+    // MARK: - Find Exact Date
+
+    private func lookup(
+        _ schedule: Schedule,
+        _ year: Int,
+        _ month: Int,
+        _ day: Int
+    ) throws -> PrayerAPIResponse {
 
         guard let result = schedule.prayers.first(
             where: {
-                $0.gregorianDate.year == year &&
-                $0.gregorianDate.month == month &&
-                $0.gregorianDate.day == day
+
+                let date = $0.gregorianDate
+
+                return date.year == year &&
+                    date.month == month &&
+                    date.day == day
             }
         ) else {
+
             throw PrayerScheduleError.dateUnavailable
         }
 
         return result
     }
 
-    // MARK: - Annual Schedule
+    // MARK: - Read Saved Schedule
 
-    private func annualSchedule(
-        city: PrayerCity,
-        year: Int
-    ) async throws -> PrayerTimesCache.CachedSchedule {
+    private func stored(
+        _ id: String,
+        _ year: Int,
+        _ key: String
+    ) -> Schedule? {
 
-        let key = "\(city.id)_\(year)"
+        // Check memory first
 
-        var savedSchedule = schedules[key]
+        if let local = Self.saved[key] {
 
-        // Read local storage if needed
+            return local
+        }
 
-        if savedSchedule == nil {
+        // Read local file only when necessary
 
-            if let stored = try? cache.load(
-                cityID: city.id,
-                year: year
-            ),
-               isValidSchedule(stored.prayers, year: year) {
+        guard let local = try? cache.load(
+            cityID: id,
+            year: year
+        ),
+        valid(local.prayers, year)
+        else {
 
-                savedSchedule = stored
-                schedules[key] = stored
+            return nil
+        }
+
+        Self.saved[key] = local
+
+        return local
+    }
+
+    // MARK: - Prevent Repeated Failed Requests
+
+    private func canRetry(
+        _ key: String
+    ) -> Bool {
+
+        guard let last = Self.failures[key] else {
+
+            return true
+        }
+
+        return Date.now.timeIntervalSince(last) >= 900
+    }
+
+    // MARK: - Download Annual Schedule
+
+    private func download(
+        _ city: PrayerCity,
+        _ year: Int,
+        _ key: String
+    ) -> Task<Schedule, Error> {
+
+        // Reuse an existing download
+
+        if let task = Self.requests[key] {
+
+            return task
+        }
+
+        let task = Task<Schedule, Error> { @MainActor in
+
+            defer {
+
+                Self.requests[key] = nil
             }
-        }
-
-        // Use current saved data
-
-        if let savedSchedule,
-           !cache.needsRefresh(savedSchedule) {
-
-            return savedSchedule
-        }
-
-        // Avoid repeated failed refresh attempts
-
-        if let savedSchedule,
-           let lastAttempt = lastFailedAttempt[key],
-           Date().timeIntervalSince(lastAttempt) < retryInterval {
-
-            return savedSchedule
-        }
-
-        // Avoid duplicate network requests
-
-        if let request = activeRequests[key] {
 
             do {
-                return try await request.value
+
+                let rows = try await self.api.fetchPrayerTimes(
+                    latitude: city.latitude,
+                    longitude: city.longitude,
+                    year: year
+                )
+
+                // Validate before replacing saved data
+
+                guard self.valid(rows, year) else {
+
+                    throw PrayerScheduleError.invalidSchedule
+                }
+
+                let fresh = Schedule(
+                    savedAt: .now,
+                    prayers: rows
+                )
+
+                Self.saved[key] = fresh
+                Self.failures[key] = nil
+
+                // Save for future launches
+
+                do {
+
+                    try self.cache.save(
+                        rows,
+                        cityID: city.id,
+                        year: year
+                    )
+
+                } catch {
+
+                    #if DEBUG
+
+                    print(
+                        "Prayer cache save failed:",
+                        error
+                    )
+
+                    #endif
+                }
+
+                return fresh
+
             } catch {
 
-                if let savedSchedule {
-                    return savedSchedule
-                }
+                Self.failures[key] = .now
 
                 throw error
             }
         }
 
-        // Download updated schedule
+        Self.requests[key] = task
 
-        let request = Task<PrayerTimesCache.CachedSchedule, Error> {
+        return task
+    }
 
-            let prayers = try await self.api.fetchPrayerTimes(
-                latitude: city.latitude,
-                longitude: city.longitude,
-                year: year
-            )
+    // MARK: - Prepare Next Year's Schedule
 
-            guard self.isValidSchedule(
-                prayers,
-                year: year
-            ) else {
-                throw PrayerScheduleError.invalidSchedule
-            }
+    func prepareNextYearIfNeeded(
+        city: PrayerCity,
+        date: Date = .now
+    ) async {
 
-            let updatedSchedule =
-                PrayerTimesCache.CachedSchedule(
-                    savedAt: Date(),
-                    prayers: prayers
+        guard calendar.component(
+            .month,
+            from: date
+        ) == 12 else {
+
+            return
+        }
+
+        let year = calendar.component(
+            .year,
+            from: date
+        ) + 1
+
+        guard canRetry("\(city.id)_\(year)"),
+
+              let january = calendar.date(
+                from: DateComponents(
+                    year: year,
+                    month: 1,
+                    day: 1
                 )
+              )
+        else {
 
-            // Keep valid data in memory even if saving fails
-
-            do {
-                try self.cache.save(
-                    prayers,
-                    cityID: city.id,
-                    year: year
-                )
-            } catch {
-                #if DEBUG
-                print("Prayer cache save failed:", error)
-                #endif
-            }
-
-            return updatedSchedule
+            return
         }
 
-        activeRequests[key] = request
-
-        defer {
-            activeRequests[key] = nil
-        }
-
-        do {
-
-            let updatedSchedule = try await request.value
-
-            schedules[key] = updatedSchedule
-            lastFailedAttempt[key] = nil
-
-            return updatedSchedule
-
-        } catch {
-
-            lastFailedAttempt[key] = Date()
-
-            // Preserve existing data if refresh fails
-
-            if let savedSchedule {
-                return savedSchedule
-            }
-
-            throw error
-        }
+        _ = try? await prayerTimes(
+            for: january,
+            city: city
+        )
     }
 
     // MARK: - Validate Annual Schedule
 
-    private func isValidSchedule(
-        _ prayers: [PrayerAPIResponse],
-        year: Int
+    private func valid(
+        _ rows: [PrayerAPIResponse],
+        _ year: Int
     ) -> Bool {
 
-        guard let firstDay = calendar.date(
-            from: DateComponents(
-                year: year,
-                month: 1,
-                day: 1
-            )
-        ),
-        let days = calendar.range(
-            of: .day,
-            in: .year,
-            for: firstDay
-        ),
-        prayers.count == days.count
-        else {
+        let leap =
+            year % 400 == 0 ||
+            (year % 4 == 0 && year % 100 != 0)
+
+        let lengths = [
+            31,
+            leap ? 29 : 28,
+            31,
+            30,
+            31,
+            30,
+            31,
+            31,
+            30,
+            31,
+            30,
+            31
+        ]
+
+        guard rows.count == lengths.reduce(0, +) else {
+
             return false
         }
 
-        var recordedDates = Set<Int>()
+        var seen = Set<Int>()
 
-        for prayer in prayers {
+        for row in rows {
 
-            let date = prayer.gregorianDate
+            let date = row.gregorianDate
+
+            // Validate Gregorian date
 
             guard date.year == year,
+
                   (1...12).contains(date.month),
-                  (1...31).contains(date.day)
+
+                  (1...lengths[date.month - 1])
+                    .contains(date.day),
+
+                  seen.insert(
+                    date.month * 100 + date.day
+                  ).inserted
+
             else {
+
                 return false
             }
 
-            guard let actualDate = calendar.date(
-                from: DateComponents(
-                    year: date.year,
-                    month: date.month,
-                    day: date.day
-                )
-            ),
-            calendar.component(.year, from: actualDate) == year,
-            calendar.component(.month, from: actualDate) == date.month,
-            calendar.component(.day, from: actualDate) == date.day
-            else {
-                return false
-            }
+            // Validate prayer times
 
-            let dateKey = date.month * 100 + date.day
-
-            guard recordedDates.insert(dateKey).inserted else {
-                return false
-            }
-
-            let times = prayer.prayerTimes
+            let times = row.prayerTimes
 
             let values = [
                 times.fajr,
@@ -266,19 +372,20 @@ final class PrayerScheduleService {
                 times.isha
             ]
 
-            let minutes = values.compactMap {
-                Self.minutes(from: $0)
-            }
+            var previous = -1.0
 
-            guard minutes.count == values.count else {
-                return false
-            }
+            for time in values {
 
-            for index in 1..<minutes.count {
+                guard let value = Self.minutes(
+                    from: time
+                ),
+                value > previous
+                else {
 
-                guard minutes[index] > minutes[index - 1] else {
                     return false
                 }
+
+                previous = value
             }
         }
 
@@ -287,7 +394,9 @@ final class PrayerScheduleService {
 
     // MARK: - Convert API Time to Minutes
 
-    static func minutes(from time: String) -> Double? {
+    static func minutes(
+        from time: String
+    ) -> Double? {
 
         let parts = time.split(
             separator: ":",
@@ -295,54 +404,30 @@ final class PrayerScheduleService {
         )
 
         guard parts.count == 2,
+
               parts[0].count == 2,
               parts[1].count == 2,
-              parts[0].allSatisfy({ $0.isNumber }),
-              parts[1].allSatisfy({ $0.isNumber }),
+
+              parts[0].allSatisfy({
+                  $0.isNumber
+              }),
+
+              parts[1].allSatisfy({
+                  $0.isNumber
+              }),
+
               let hour = Int(parts[0]),
               let minute = Int(parts[1]),
+
               (0...23).contains(hour),
               (0...59).contains(minute)
+
         else {
+
             return nil
         }
 
         return Double(hour * 60 + minute)
-    }
-
-    // MARK: - Prepare Next Year's Schedule
-
-    func prepareNextYearIfNeeded(
-        city: PrayerCity,
-        date: Date = Date()
-    ) async {
-
-        let month = calendar.component(.month, from: date)
-
-        guard month == 12 else { return }
-
-        let nextYear = calendar.component(.year, from: date) + 1
-
-        let key = "\(city.id)_\(nextYear)"
-
-        if let lastAttempt = lastFailedAttempt[key],
-           Date().timeIntervalSince(lastAttempt) < retryInterval {
-            return
-        }
-
-        do {
-
-            _ = try await annualSchedule(
-                city: city,
-                year: nextYear
-            )
-
-        } catch {
-
-            #if DEBUG
-            print("Next year's schedule unavailable:", error)
-            #endif
-        }
     }
 }
 
@@ -359,12 +444,15 @@ enum PrayerScheduleError: LocalizedError {
         switch self {
 
         case .invalidDate:
+
             return "تعذر تحديد التاريخ"
 
         case .dateUnavailable:
+
             return "مواقيت الصلاة غير متوفرة لهذا التاريخ"
 
         case .invalidSchedule:
+
             return "تعذر التحقق من صحة مواقيت الصلاة"
         }
     }

@@ -16,9 +16,12 @@ final class PrayerViewModel {
     private(set) var now: Date
     private(set) var schedule: PrayerSchedule
 
-    // MARK: - Properties
+    // MARK: - Timing Configuration
 
     private let blendWindow: TimeInterval = 30 * 60
+    private let prayerWindow: TimeInterval = 15 * 60
+
+    // MARK: - Properties
 
     private let times: (Date) -> [Double]
     private let defaults: UserDefaults?
@@ -31,12 +34,22 @@ final class PrayerViewModel {
         duration: Double
     )?
 
+    // MARK: - Calendar Preference
+
+    private(set) var calendarType: PrayerCalendarType
+
     // MARK: - Prayer Schedule Service
 
     private let service = PrayerScheduleService()
 
-    // Tells the watch which city to use.
-    private(set) var city: PrayerCity? { didSet { PhoneSync.shared.cityChanged(city) } }
+    private(set) var city: PrayerCity? {
+
+        didSet {
+
+            PhoneSync.shared.cityChanged(city)
+        }
+    }
+
     private(set) var loading = false
     private(set) var loadError: String?
 
@@ -65,7 +78,9 @@ final class PrayerViewModel {
 
     init(
         now: Date = .now,
-        zone: TimeZone = TimeZone(identifier: "Asia/Riyadh")!,
+        zone: TimeZone = TimeZone(
+            identifier: "Asia/Riyadh"
+        )!,
         defaults: UserDefaults? = .standard,
         times: @escaping (Date) -> [Double]
     ) {
@@ -76,24 +91,87 @@ final class PrayerViewModel {
 
         log = PrayerLog(defaults: defaults)
 
+        let savedCalendar = defaults?.string(
+            forKey: SettingsKeys.calendarType
+        ) ?? ""
+
+        calendarType = PrayerCalendarType(
+            rawValue: savedCalendar
+        ) ?? .defaultType
+
         schedule = PrayerSchedule(
             date: now,
             zone: zone,
             times: { _ in [] }
         )
 
-        NotificationCenter.default.addObserver(
+        // MARK: - Prayer Log Updates
+
+        _ = NotificationCenter.default.addObserver(
             forName: .prayerLogChanged,
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            Task { @MainActor in self?.reloadLog() }
+
+            MainActor.assumeIsolated {
+
+                self?.reloadLog()
+            }
+        }
+
+        // MARK: - Settings Updates
+
+        _ = NotificationCenter.default.addObserver(
+            forName: UserDefaults.didChangeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+
+            MainActor.assumeIsolated {
+
+                self?.reloadCalendarPreference()
+            }
+        }
+
+        // MARK: - Device Calendar Changes
+
+        _ = NotificationCenter.default.addObserver(
+            forName: NSLocale.currentLocaleDidChangeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+
+            MainActor.assumeIsolated {
+
+                self?.reloadCalendarPreference()
+                self?.resync()
+            }
         }
     }
 
-    // MARK: - Saved From Watch Or Notification
+    // MARK: - Reload Calendar Preference
+
+    private func reloadCalendarPreference() {
+
+        let saved = defaults?.string(
+            forKey: SettingsKeys.calendarType
+        ) ?? ""
+
+        let preference = PrayerCalendarType(
+            rawValue: saved
+        ) ?? .defaultType
+
+        if preference != calendarType {
+
+            calendarType = preference
+        }
+    }
+
+    // MARK: - Watch and Notification Updates
 
     func reloadLog() {
+
+        guard !isDemo else { return }
 
         log = PrayerLog(defaults: defaults)
     }
@@ -117,9 +195,7 @@ final class PrayerViewModel {
 
     var todayTimes: APIPrayerTimes? {
 
-        guard !isDemo else {
-            return nil
-        }
+        guard !isDemo else { return nil }
 
         return days[schedule.start]?.prayerTimes
     }
@@ -128,6 +204,16 @@ final class PrayerViewModel {
 
     func selectCity(_ selected: PrayerCity?) {
 
+        let changed = city?.id != selected?.id
+
+        if !changed,
+           !isDemo,
+           !schedule.today.isEmpty,
+           saudi.isDate(now, inSameDayAs: .now) {
+
+            return
+        }
+
         request?.cancel()
         request = nil
 
@@ -135,42 +221,45 @@ final class PrayerViewModel {
         loadError = nil
         retryAt = .distantPast
 
-        if city?.id != selected?.id {
+        if changed {
 
             days.removeAll()
-
             tab = .today
             pendingRemoval = nil
         }
 
         city = selected
 
-        guard !isDemo else {
-            return
-        }
+        guard !isDemo else { return }
 
         now = .now
 
         rebuild()
 
-        refresh()
+        if city != nil {
+
+            refresh()
+        }
 
         resync()
     }
 
-    // MARK: - Refresh Prayer Times
+    // MARK: - Load and Refresh Prayer Times
 
     func refresh() {
 
         guard let city,
               !isDemo,
-              !loading else {
+              !loading
+        else {
             return
         }
 
         let calendar = saudi
 
-        let start = calendar.startOfDay(for: now)
+        let start = calendar.startOfDay(
+            for: now
+        )
 
         loading = true
         loadError = nil
@@ -178,17 +267,20 @@ final class PrayerViewModel {
         request = Task { [weak self, service] in
 
             var missing = false
+            var loadedDates: [Date] = []
 
-            // Today, yesterday and tomorrow
+            // MARK: - Load Saved Prayer Times
 
             for offset in [0, -1, 1] {
 
                 guard !Task.isCancelled,
+
                       let day = calendar.date(
                         byAdding: .day,
                         value: offset,
                         to: start
                       )
+
                 else {
                     return
                 }
@@ -201,14 +293,27 @@ final class PrayerViewModel {
                     )
 
                     guard !Task.isCancelled,
-                          let self else {
+                          let self,
+                          self.city?.id == city.id
+                    else {
                         return
                     }
 
                     self.days[day] = response
 
+                    loadedDates.append(day)
+
                     if !self.isDemo {
+
                         self.rebuild()
+
+                        // Restart clock as soon as today's
+                        // prayer times become available.
+
+                        if offset == 0 {
+
+                            self.resync()
+                        }
                     }
 
                 } catch {
@@ -230,7 +335,9 @@ final class PrayerViewModel {
             }
 
             guard !Task.isCancelled,
-                  let self else {
+                  let self,
+                  self.city?.id == city.id
+            else {
                 return
             }
 
@@ -240,7 +347,50 @@ final class PrayerViewModel {
                 missing ? 900 : 3600
             )
 
-            // Prepare next year's timetable in December
+            // MARK: - Background API Refresh
+
+            for day in loadedDates {
+
+                guard !Task.isCancelled,
+                      self.city?.id == city.id
+                else {
+                    return
+                }
+
+                do {
+
+                    let updated = try await service.prayerTimes(
+                        for: day,
+                        city: city,
+                        waitForRefresh: true
+                    )
+
+                    guard !Task.isCancelled,
+                          self.city?.id == city.id
+                    else {
+                        return
+                    }
+
+                    self.days[day] = updated
+
+                } catch {
+
+                    continue
+                }
+            }
+
+            guard !Task.isCancelled,
+                  self.city?.id == city.id
+            else {
+                return
+            }
+
+            if !self.isDemo {
+
+                self.rebuild()
+
+                self.resync()
+            }
 
             if !missing {
 
@@ -252,7 +402,7 @@ final class PrayerViewModel {
         }
     }
 
-    // MARK: - Build Live Schedule
+    // MARK: - Build Prayer Schedule
 
     private func rebuild() {
 
@@ -263,11 +413,14 @@ final class PrayerViewModel {
             zone: calendar.timeZone
         ) { day in
 
-            guard let prayerTimes = days[day]?.prayerTimes else {
+            guard let prayerTimes =
+                    days[day]?.prayerTimes
+            else {
                 return []
             }
 
             let values = [
+
                 prayerTimes.fajr,
                 prayerTimes.dhuhr,
                 prayerTimes.asr,
@@ -276,25 +429,76 @@ final class PrayerViewModel {
             ]
 
             let minutes = values.compactMap {
-                PrayerScheduleService.minutes(from: $0)
+
+                PrayerScheduleService.minutes(
+                    from: $0
+                )
             }
 
-            return minutes.count == 5 ? minutes : []
+            return minutes.count == 5
+                ? minutes
+                : []
         }
     }
 
-    // MARK: - Upcoming Prayer
+    // MARK: - Next Prayer
 
     var next: PrayerEntry? {
 
         schedule.today.first {
+
             $0.time > now
         }
     }
 
+    // MARK: - Current Prayer Window
+
+    var activePrayer: PrayerEntry? {
+
+        guard let entry = schedule.today.last(
+            where: {
+                $0.time <= now
+            }
+        ) else {
+            return nil
+        }
+
+        let elapsed = now.timeIntervalSince(
+            entry.time
+        )
+
+        guard elapsed >= 0,
+              elapsed < prayerWindow
+        else {
+            return nil
+        }
+
+        return entry
+    }
+
+    // MARK: - Expanded Card
+
+    var expandedPrayerID: String? {
+
+        activePrayer?.id ?? next?.id
+    }
+
+    func isPrayerTime(
+        _ entry: PrayerEntry
+    ) -> Bool {
+
+        guard tab == .today else {
+            return false
+        }
+
+        return activePrayer?.id == entry.id
+    }
+
     // MARK: - Prayer State
 
-    func state(_ entry: PrayerEntry) -> PrayerState {
+    func state(
+        _ entry: PrayerEntry
+    ) -> PrayerState {
 
         if entry.time <= now {
 
@@ -303,28 +507,42 @@ final class PrayerViewModel {
                 : .unconfirmed
         }
 
-        guard entry.id == next?.id else {
+        guard activePrayer == nil else {
+
             return .future
         }
 
-        let minutes = Int(
-            ceil(entry.time.timeIntervalSince(now) / 60)
+        guard entry.id == next?.id else {
+
+            return .future
+        }
+
+        let remaining = entry.time.timeIntervalSince(
+            now
         )
 
-        return .upcoming(countdown(minutes))
+        return .upcoming(
+            countdown(remaining)
+        )
     }
 
     // MARK: - Prayer Confirmation
 
-    func tap(_ entry: PrayerEntry) {
+    func tap(
+        _ entry: PrayerEntry
+    ) {
 
         switch state(entry) {
 
         case .unconfirmed:
 
-            log.confirm(entry, at: now)
+            log.confirm(
+                entry,
+                at: now
+            )
 
             if !isDemo {
+
                 PhoneSync.shared.prayedOnPhone(entry)
             }
 
@@ -340,7 +558,9 @@ final class PrayerViewModel {
 
     // MARK: - Remove Confirmation
 
-    func remove(_ entry: PrayerEntry) {
+    func remove(
+        _ entry: PrayerEntry
+    ) {
 
         log.remove(entry)
 
@@ -356,12 +576,15 @@ final class PrayerViewModel {
     ) {
 
         let current = schedule.today.last {
+
             $0.time <= now
+
         } ?? schedule.yesterday.last
 
         guard let current else {
 
             guard let next else {
+
                 return (.isha, .isha, 0)
             }
 
@@ -381,8 +604,10 @@ final class PrayerViewModel {
             )
         }
 
-        guard let upcoming = next ?? schedule.tomorrow.first
+        guard let upcoming =
+                next ?? schedule.tomorrow.first
         else {
+
             return (
                 current.prayer,
                 current.prayer,
@@ -392,8 +617,19 @@ final class PrayerViewModel {
 
         let duration = min(
             blendWindow,
-            upcoming.time.timeIntervalSince(current.time)
+            upcoming.time.timeIntervalSince(
+                current.time
+            )
         )
+
+        guard duration > 0 else {
+
+            return (
+                current.prayer,
+                current.prayer,
+                0
+            )
+        }
 
         let t = max(
             0,
@@ -447,6 +683,8 @@ final class PrayerViewModel {
 
     func runClock() async {
 
+        reloadCalendarPreference()
+
         while !Task.isCancelled {
 
             #if DEBUG
@@ -464,6 +702,7 @@ final class PrayerViewModel {
                     )
 
                 } catch {
+
                     return
                 }
 
@@ -486,41 +725,71 @@ final class PrayerViewModel {
                     demo.duration,
                     max(
                         0,
-                        wall.timeIntervalSince(demo.started)
+                        wall.timeIntervalSince(
+                            demo.started
+                        )
                     )
                 )
 
                 update(
                     demo.date.addingTimeInterval(
                         elapsed * 60
-                    )
+                    ),
+                    zone: schedule.calendar.timeZone
                 )
 
                 if elapsed >= demo.duration {
+
                     return
                 }
 
             } else {
 
-                update(wall)
+                update(
+                    wall,
+                    zone: saudi.timeZone
+                )
             }
 
-            let seconds = wall.timeIntervalSinceReferenceDate
+            // MARK: - Accurate Clock Updates
 
-            let boundary = 60
-                - seconds.truncatingRemainder(
-                    dividingBy: 60
-                )
+            let seconds =
+                Date.now.timeIntervalSinceReferenceDate
 
             let target = next ?? schedule.tomorrow.first
 
-            let blending = (
+            let remaining =
                 target?.time.timeIntervalSince(now)
                 ?? .infinity
-            ) <= blendWindow
 
-            let wait = demo == nil
-                ? min(boundary, blending ? 1 : 60)
+            let needsSeconds =
+                next != nil &&
+                activePrayer == nil &&
+                remaining.rounded(.up) >= 3600
+
+            let blending =
+                remaining <= blendWindow
+
+            let waitingForSchedule =
+                city != nil &&
+                schedule.today.isEmpty &&
+                loading
+
+            let interval: TimeInterval =
+                needsSeconds ||
+                blending ||
+                waitingForSchedule
+                ? 1
+                : 60
+
+            let boundary = interval
+                - seconds.truncatingRemainder(
+                    dividingBy: interval
+                )
+
+            let wait: TimeInterval =
+                demo == nil
+                ? max(0.01, boundary)
                 : 0.1
 
             do {
@@ -530,6 +799,7 @@ final class PrayerViewModel {
                 )
 
             } catch {
+
                 return
             }
         }
@@ -552,6 +822,7 @@ final class PrayerViewModel {
         if changed {
 
             tab = .today
+
             pendingRemoval = nil
         }
 
@@ -569,8 +840,6 @@ final class PrayerViewModel {
 
         } else if changed {
 
-            // Midnight rollover
-
             request?.cancel()
 
             loading = false
@@ -579,7 +848,7 @@ final class PrayerViewModel {
 
             refresh()
 
-        } else if date >= retryAt {
+        } else if date >= retryAt && city != nil {
 
             refresh()
         }
@@ -588,8 +857,6 @@ final class PrayerViewModel {
     // MARK: - Demo Mode
 
     #if DEBUG
-
-    // MARK: - Interactive Timeline
 
     struct Timeline {
 
@@ -609,7 +876,9 @@ final class PrayerViewModel {
             return 0
         }
 
-        return now.timeIntervalSince(timeline.start)
+        return now.timeIntervalSince(
+            timeline.start
+        )
     }
 
     var previewTime: String {
@@ -617,7 +886,7 @@ final class PrayerViewModel {
         formattedTime(now)
     }
 
-    // MARK: - Open Timeline
+    // MARK: - Open Interactive Timeline
 
     func openTimeline() {
 
@@ -626,8 +895,6 @@ final class PrayerViewModel {
         }
 
         let calendar = schedule.calendar
-
-        // Use sample times only during demo mode
 
         schedule = PrayerSchedule(
             date: now,
@@ -643,14 +910,30 @@ final class PrayerViewModel {
         }
 
         let prayers = schedule.today.map {
-            $0.time.timeIntervalSince(day.start)
+
+            $0.time.timeIntervalSince(
+                day.start
+            )
         }
 
         let transitions = prayers.map {
+
             max(0, $0 - blendWindow)
         }
 
-        let stops = transitions + prayers.suffix(1)
+        let prayerEnds = prayers.map {
+
+            min(
+                day.duration,
+                $0 + prayerWindow
+            )
+        }
+
+        let stops = Array(
+            Set(
+                transitions + prayers + prayerEnds
+            )
+        ).sorted()
 
         timeline = Timeline(
             start: day.start,
@@ -661,8 +944,6 @@ final class PrayerViewModel {
 
         demo = nil
 
-        // Keep demo confirmations separate
-
         log = PrayerLog(defaults: nil)
 
         seek(to: stops.first ?? 0)
@@ -672,32 +953,43 @@ final class PrayerViewModel {
 
     // MARK: - Drag Timeline
 
-    func seek(to seconds: TimeInterval) {
+    func seek(
+        to seconds: TimeInterval
+    ) {
 
         guard let timeline,
-              seconds.isFinite else {
+              seconds.isFinite
+        else {
             return
         }
 
         isPlaying = false
 
         tab = .today
+
         pendingRemoval = nil
 
         let target = max(
             0,
-            min(timeline.duration, seconds)
+            min(
+                timeline.duration,
+                seconds
+            )
         )
 
         update(
-            timeline.start.addingTimeInterval(target),
+            timeline.start.addingTimeInterval(
+                target
+            ),
             zone: timeline.zone
         )
     }
 
-    // MARK: - Previous and Next Prayer
+    // MARK: - Skip Forward and Backward
 
-    func skip(forward: Bool) {
+    func skip(
+        forward: Bool
+    ) {
 
         guard let timeline else {
             return
@@ -709,7 +1001,9 @@ final class PrayerViewModel {
 
             seek(
                 to: timeline.stops.first {
+
                     $0 > current
+
                 } ?? timeline.duration
             )
 
@@ -717,7 +1011,9 @@ final class PrayerViewModel {
 
             seek(
                 to: timeline.stops.last {
+
                     $0 < current
+
                 } ?? 0
             )
         }
@@ -733,7 +1029,9 @@ final class PrayerViewModel {
 
         if position >= timeline.duration {
 
-            seek(to: timeline.stops.first ?? 0)
+            seek(
+                to: timeline.stops.first ?? 0
+            )
         }
 
         tab = .today
@@ -748,26 +1046,48 @@ final class PrayerViewModel {
     func advanceTimeline() {
 
         guard let timeline,
-              isPlaying else {
+              isPlaying
+        else {
             return
         }
 
         guard tab == .today,
-              pendingRemoval == nil else {
+              pendingRemoval == nil
+        else {
 
             isPlaying = false
 
             return
         }
 
-        let remaining = next?.time.timeIntervalSince(now)
+        let remaining =
+            next?.time.timeIntervalSince(now)
             ?? .infinity
 
-        // Slow down during sky transitions
+        let step: TimeInterval
 
-        let step = remaining <= blendWindow
-            ? min(30, remaining)
-            : min(180, remaining - blendWindow)
+        if let active = activePrayer {
+
+            let end = active.time.addingTimeInterval(
+                prayerWindow
+            )
+
+            step = min(
+                15,
+                end.timeIntervalSince(now)
+            )
+
+        } else if remaining <= blendWindow {
+
+            step = min(30, remaining)
+
+        } else {
+
+            step = min(
+                180,
+                remaining - blendWindow
+            )
+        }
 
         let target = min(
             timeline.duration,
@@ -775,7 +1095,9 @@ final class PrayerViewModel {
         )
 
         update(
-            timeline.start.addingTimeInterval(target),
+            timeline.start.addingTimeInterval(
+                target
+            ),
             zone: timeline.zone
         )
 
@@ -794,11 +1116,13 @@ final class PrayerViewModel {
     ) {
 
         timeline = nil
+
         isPlaying = false
 
         let wall = Date.now
 
         if let hour,
+
            let date = Calendar.current.date(
                 bySettingHour: hour,
                 minute: minute,
@@ -827,16 +1151,26 @@ final class PrayerViewModel {
 
         } else {
 
-            // Restore live prayer times
-
             demo = nil
 
             log = PrayerLog(defaults: defaults)
 
-            selectCity(city)
+            now = wall
+
+            request?.cancel()
+
+            loading = false
+
+            rebuild()
+
+            if city != nil {
+
+                refresh()
+            }
         }
 
         tab = .today
+
         pendingRemoval = nil
 
         resync()
@@ -844,13 +1178,15 @@ final class PrayerViewModel {
 
     #endif
 
-    // MARK: - Hijri Date
+    // MARK: - Hijri Date Formatter
 
     private let hijri: DateFormatter = {
 
         let formatter = DateFormatter()
 
-        formatter.locale = Locale(identifier: "ar_SA")
+        formatter.locale = Locale(
+            identifier: "ar_SA"
+        )
 
         formatter.calendar = Calendar(
             identifier: .islamicUmmAlQura
@@ -861,65 +1197,90 @@ final class PrayerViewModel {
         return formatter
     }()
 
-    var dateText: String {
+    // MARK: - Gregorian Date Formatter
 
-        hijri.timeZone = schedule.calendar.timeZone
+    private let gregorian: DateFormatter = {
+
+        let formatter = DateFormatter()
+
+        formatter.locale = Locale(
+            identifier: "ar"
+        )
+
+        formatter.calendar = Calendar(
+            identifier: .gregorian
+        )
+
+        formatter.dateFormat = "EEEE، d MMMM y"
+
+        return formatter
+    }()
+
+    // MARK: - Display Date
+
+    var dateText: String {
 
         let day = tab == .today
             ? schedule.start
             : schedule.previousStart
 
-        // Follow the phone's calendar: Gregorian if the phone isn't Hijri
+        let zone = schedule.calendar.timeZone
 
-        let hijriCalendars: [Calendar.Identifier] = [
-            .islamic,
-            .islamicCivil,
-            .islamicTabular,
-            .islamicUmmAlQura        ]
+        hijri.timeZone = zone
 
-        if !hijriCalendars.contains(Calendar.current.identifier) {
+        gregorian.timeZone = zone
 
-            let gregorian = DateFormatter()
-            gregorian.locale = Locale(identifier: "ar")
-            gregorian.calendar = Calendar(identifier: .gregorian)
-            gregorian.timeZone = schedule.calendar.timeZone
-            gregorian.dateFormat = "EEEE، d MMMM y"
+        // Follow saved calendar preference
+
+        switch calendarType.resolved {
+
+        case .gregorian:
+
+            return digits(
+                gregorian.string(from: day)
+            )
+
+        case .hijri:
+
+            // Use the official API Hijri date when available
+
+            if !isDemo,
+               let hijriDate = days[day]?.hijriDate {
+
+                let weekdayIndex =
+                    schedule.calendar.component(
+                        .weekday,
+                        from: day
+                    ) - 1
+
+                let weekday = hijri.weekdaySymbols[
+                    weekdayIndex
+                ]
+
+                return digits(
+                    "\(weekday)، \(hijriDate.day) \(hijriDate.nameAr) \(hijriDate.year)"
+                )
+            }
+
+            // Local fallback for demo or unavailable data
+
+            return digits(
+                hijri.string(from: day)
+            )
+
+        case .system:
 
             return digits(
                 gregorian.string(from: day)
             )
         }
-
-        // Use API Hijri date in live mode
-
-        if !isDemo {
-
-            guard let hijriDate = days[day]?.hijriDate else {
-                return ""
-            }
-
-            let weekdayIndex = schedule.calendar.component(
-                .weekday,
-                from: day
-            ) - 1
-
-            let weekday = hijri.weekdaySymbols[weekdayIndex]
-
-            return digits(
-                "\(weekday)، \(hijriDate.day) \(hijriDate.nameAr) \(hijriDate.year)"
-            )
-        }
-
-        // Use local calendar during demo mode
-
-        return digits(
-            hijri.string(from: day)
-        )
     }
 
-    // MARK: - Prayer Time Formatting
+    // MARK: - Prayer Time
 
-    func time(_ entry: PrayerEntry) -> String {
+    func time(
+        _ entry: PrayerEntry
+    ) -> String {
 
         formattedTime(entry.time)
     }
@@ -946,15 +1307,20 @@ final class PrayerViewModel {
 
     // MARK: - Arabic Numerals
 
-    private func digits(_ text: String) -> String {
+    private func digits(
+        _ text: String
+    ) -> String {
 
         let numerals = Array("٠١٢٣٤٥٦٧٨٩")
 
         return String(
+
             text.map { character in
 
-                guard let number = character.wholeNumberValue,
-                      number < 10 else {
+                guard let number =
+                        character.wholeNumberValue,
+                      number < 10
+                else {
                     return character
                 }
 
@@ -980,8 +1346,41 @@ final class PrayerViewModel {
     // MARK: - Countdown Formatting
 
     private func countdown(
-        _ minutes: Int
+        _ remaining: TimeInterval
     ) -> String {
+
+        let seconds = max(
+            1,
+            Int(remaining.rounded(.up))
+        )
+
+        // One hour or more
+
+        if seconds >= 3600 {
+
+            let hours = seconds / 3600
+
+            let minutes = (seconds % 3600) / 60
+
+            let remainingSeconds = seconds % 60
+
+            return digits(
+
+                String(
+                    format: "%d:%02d:%02d",
+                    hours,
+                    minutes,
+                    remainingSeconds
+                )
+            )
+        }
+
+        // Less than one hour
+
+        let minutes = min(
+            59,
+            (seconds + 59) / 60
+        )
 
         switch minutes {
 
@@ -995,19 +1394,15 @@ final class PrayerViewModel {
 
         case 3...10:
 
-            return digits("\(minutes) دقائق")
-
-        case 11...59:
-
-            return digits("\(minutes) دقيقة")
+            return digits(
+                "\(minutes) دقائق"
+            )
 
         default:
 
-            return clock(
-                minutes / 60,
-                minutes % 60
+            return digits(
+                "\(minutes) دقيقة"
             )
         }
     }
 }
-

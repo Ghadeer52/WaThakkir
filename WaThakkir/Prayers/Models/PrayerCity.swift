@@ -326,8 +326,60 @@ struct PrayerCity: Codable, Identifiable, Hashable {
 
     // MARK: - Available Cities
 
-    static let availableCities = places.map(\.city)
-}
+    static let availableCities: [PrayerCity] = {
+
+        guard let url = Bundle.main.url(
+            forResource: "SaudiCities",
+            withExtension: "json"
+        ),
+
+        let data = try? Data(contentsOf: url),
+
+        let rows = try? JSONDecoder().decode(
+            [Row].self,
+            from: data
+        )
+
+        else {
+
+            return []
+        }
+
+        // Preserve existing saved city identifiers
+
+        let original: [Int: PrayerCity] = [
+
+            3: .riyadh,
+            6: .makkah,
+            13: .dammam,
+            14: .madinah,
+            18: .jeddah
+        ]
+
+        return rows.compactMap { row in
+
+            guard (1...13).contains(row.region_id),
+                  row.center.count == 2
+            else {
+
+                return nil
+            }
+
+            return original[row.city_id] ?? PrayerCity(
+
+                id: "sa-locality-\(row.city_id)",
+
+                nameAr: row.name_ar,
+
+                nameEn: row.name_en,
+
+                latitude: row.center[0],
+
+                longitude: row.center[1]
+            )
+        }
+
+    }()}
 
 // MARK: - Location Selection Method
 

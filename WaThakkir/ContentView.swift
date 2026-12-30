@@ -1,7 +1,6 @@
 import SwiftUI
 import Combine
 import UIKit
-import CoreLocation
 
 // MARK: - Content View
 
@@ -13,11 +12,11 @@ struct ContentView: View {
 
     @State private var model: PrayerViewModel
 
-    @StateObject private var location = LocationService()
+    @State private var homeLocation = HomeLocationViewModel()
 
-    // MARK: - Location Preferences
+    // MARK: - Saved Preferences
 
-    @AppStorage("WaThakkir.cityChoice")
+    @AppStorage(SettingsKeys.cityChoice)
     private var choice = ""
 
     @AppStorage(SettingsKeys.onboardingDone)
@@ -26,22 +25,24 @@ struct ContentView: View {
     @AppStorage(SettingsKeys.lastLocatedCity)
     private var lastLocated = ""
 
-    // MARK: - Temporary Location Interface
+    // MARK: - Interface State
 
-    @State private var prompt = false
-    @State private var showCities = false
-    @State private var locating = false
-    @State private var cityError: String?
-
-    @State private var revision = 0
-    @State private var wasInBackground = false
     @State private var showSettings = false
+
     @State private var askEntry: PrayerEntry?
+
     @State private var askedIDs: Set<String> = []
 
     private let onSettings: (() -> Void)?
 
-    private let automatic = "automatic"
+    // MARK: - Current City
+
+    private var selectedCityID: String {
+
+        choice == SettingsKeys.automatic
+            ? lastLocated
+            : choice
+    }
 
     // MARK: - Initialization
 
@@ -52,12 +53,9 @@ struct ContentView: View {
 
         self.onSettings = onSettings
 
-        // Sample times for demo mode only
-
         let minutes = SkyViewModel.sample.times.map(\.minute)
 
         let vm = PrayerViewModel { _ in
-
             minutes
         }
 
@@ -82,11 +80,7 @@ struct ContentView: View {
 
         ZStack {
 
-            // Dynamic Background
-
             background
-
-            // Prayer Interface
 
             GeometryReader { geo in
 
@@ -98,11 +92,8 @@ struct ContentView: View {
                     // MARK: Header
 
                     PrayerHeader(
-
                         model: model,
-
                         compact: compact,
-
                         onSettings: onSettings ?? {
                             showSettings = true
                         }
@@ -114,12 +105,9 @@ struct ContentView: View {
                         !model.schedule.today.isEmpty {
 
                         PrayerPage(
-
                             model: model,
-
                             compact: compact
                         )
-
                         .overlay {
 
                             if model.tab == .yesterday &&
@@ -131,182 +119,122 @@ struct ContentView: View {
 
                     } else {
 
-                        // Display cards without prayer times
-
                         placeholders
                     }
                 }
             }
         }
 
-        // MARK: - Settings Sheet
+        // MARK: - Settings
 
         .sheet(isPresented: $showSettings) {
+
             SettingsSheet()
+                .environment(
+                    \.layoutDirection,
+                    .rightToLeft
+                )
+                .environment(
+                    \.locale,
+                    Locale(identifier: "ar_SA")
+                )
+                .preferredColorScheme(.dark)
         }
 
-        // MARK: - City Picker
+        // MARK: - City Selection
 
-        .sheet(isPresented: $showCities) {
+        .sheet(isPresented: $homeLocation.showCities) {
 
             CityPickerView(
-
-                selectedCityID: choice
-
+                selectedCityID: selectedCityID
             ) { city in
 
-                choose(city.id)
+                homeLocation.selectCity(city)
             }
-
             .environment(
                 \.layoutDirection,
                 .rightToLeft
             )
-
             .environment(
                 \.locale,
                 Locale(identifier: "ar_SA")
             )
-
             .preferredColorScheme(.dark)
         }
 
         // MARK: - Onboarding
 
-        .fullScreenCover(isPresented: .constant(!onboarded && !model.isDemo)) {
+        .fullScreenCover(
+            isPresented: .constant(
+                !onboarded && !model.isDemo
+            ),
+            onDismiss: {
+
+                guard onboarded,
+                      !model.isDemo,
+                      selectedCityID.isEmpty
+                else { return }
+
+                homeLocation.onboardingFinished()
+            }
+        ) {
+
             OnboardingView()
         }
 
-        // MARK: - Location Problems
+        // MARK: - Location Pop-up
 
         .alert(
-
             "تحديد المدينة",
-
-            isPresented: $prompt
-
+            isPresented: $homeLocation.showPrompt
         ) {
 
-            if location.authorizationStatus == .denied ||
-                location.authorizationStatus == .restricted {
+            if homeLocation.accessDenied {
 
                 Button("فتح الإعدادات") {
 
-                    if let url = URL(string: UIApplication.openSettingsURLString) {
-                        UIApplication.shared.open(url)
-                    }
+                    homeLocation.openSettings()
                 }
 
             } else {
 
                 Button("استخدام موقعي") {
 
-                    choose(automatic)
+                    homeLocation.useCurrentLocation()
                 }
             }
 
             Button("اختيار مدينة يدوياً") {
 
-                showCities = true
+                homeLocation.openCityPicker()
             }
-
-            Button("لاحقاً", role: .cancel) {}
 
         } message: {
 
             Text(
-
-                cityError
-
-                ?? model.loadError
-
-                ?? "كيف تود تحديد مدينتك لعرض مواقيت الصلاة؟"
+                homeLocation.errorMessage
+                ?? "لعرض مواقيت الصلاة حسب مدينتك، يمكنك استخدام موقعك الحالي أو اختيار مدينتك يدوياً."
             )
         }
-
-        // MARK: - Prayer Loading Errors
-
-        .onChange(of: model.loadError) { _, error in
-
-            if error != nil &&
-                onboarded &&
-                !model.isDemo &&
-                !showCities {
-
-                prompt = true
-            }
-        }
-
-        // MARK: - Location Errors
-
-        .onChange(of: cityError) { _, error in
-
-            if error != nil &&
-                onboarded &&
-                !model.isDemo &&
-                !showCities {
-
-                prompt = true
-            }
-        }
-
-        // MARK: - After Onboarding
-
-        .onChange(of: onboarded) { _, isDone in
-
-            if isDone &&
-                choice.isEmpty &&
-                !model.isDemo {
-
-                prompt = true
-            }
-        }
-
         // MARK: - Load Saved City
 
         .task(
-
-            id: "\(choice)|\(revision)|\(model.isDemo)"
-
+            id: "\(selectedCityID)|\(onboarded)|\(model.isDemo)"
         ) {
 
-            guard !model.isDemo else {
+            guard onboarded,
+                  !model.isDemo
+            else { return }
 
-                return
-            }
-
-            await applyChoice()
-        }
-
-        // MARK: - Returning to the App
-
-        .onChange(of: phase) { _, newPhase in
-
-            if newPhase == .background {
-
-                wasInBackground = true
-
-            } else if newPhase == .active &&
-                        wasInBackground {
-
-                wasInBackground = false
-
-                if choice == automatic &&
-                    !model.isDemo {
-
-                    revision += 1
-                }
-            }
+            applySavedCity()
         }
 
         // MARK: - Live Clock
 
         .task(
-
             id: phase == .active
                 ? model.clockID
                 : nil
-
         ) {
 
             if phase == .active {
@@ -318,18 +246,15 @@ struct ContentView: View {
         // MARK: - Significant Time Changes
 
         .onReceive(
-
             NotificationCenter.default.publisher(
-
                 for: UIApplication.significantTimeChangeNotification
             )
-
         ) { _ in
 
             model.resync()
         }
 
-        // MARK: - Remove Confirmation Alert
+        // MARK: - Remove Prayer Confirmation
 
         .alert(item: $model.pendingRemoval) { entry in
 
@@ -338,21 +263,17 @@ struct ContentView: View {
                 title: Text("إلغاء تسجيل الصلاة"),
 
                 message: Text(
-
                     "هل تريد إلغاء تسجيل صلاة \(entry.prayer.name)؟"
                 ),
 
                 primaryButton: .destructive(
-
                     Text("إلغاء التسجيل")
-
                 ) {
 
                     model.remove(entry)
                 },
 
                 secondaryButton: .cancel(
-
                     Text("تراجع")
                 )
             )
@@ -363,32 +284,50 @@ struct ContentView: View {
         .alert(
             "صليت \(askEntry?.prayer.name ?? "")؟",
             isPresented: Binding(
-                get: { askEntry != nil },
-                set: { if !$0 { askEntry = nil } }
+                get: {
+                    askEntry != nil
+                },
+                set: {
+                    if !$0 {
+                        askEntry = nil
+                    }
+                }
             ),
             presenting: askEntry
         ) { entry in
 
             Button("نعم، صليتها") {
-                model.tap(entry)
+
+                if model.state(entry) == .unconfirmed {
+
+                    model.tap(entry)
+                }
             }
 
-            Button("لا، ليس بعد", role: .cancel) {}
+            Button(
+                "لا، ليس بعد",
+                role: .cancel
+            ) {}
         }
+
+        // MARK: - Returning to the App
 
         .onChange(of: phase) { _, newPhase in
 
             if newPhase == .active {
+
                 askIfNeeded()
             }
         }
 
-        .onChange(of: model.schedule.today.count) { _, _ in
+        .onChange(
+            of: model.schedule.today.count
+        ) { _, _ in
 
             askIfNeeded()
         }
 
-        // MARK: - Arabic RTL Interface
+        // MARK: - Arabic Interface
 
         .environment(
             \.layoutDirection,
@@ -401,6 +340,44 @@ struct ContentView: View {
         )
 
         .preferredColorScheme(.dark)
+    }
+
+    // MARK: - Load Previously Saved City
+
+    private func applySavedCity() {
+
+        guard !model.isDemo else { return }
+
+        guard !selectedCityID.isEmpty else {
+
+            if model.city != nil {
+
+                model.selectCity(nil)
+            }
+
+            return
+        }
+
+        // Avoid reloading the same city
+
+        guard model.city?.id != selectedCityID else {
+
+            return
+        }
+
+        // Retrieve saved city without requesting GPS
+
+        guard let city = homeLocation.savedCity() else {
+
+            if model.city != nil {
+
+                model.selectCity(nil)
+            }
+
+            return
+        }
+
+        model.selectCity(city)
     }
 
     // MARK: - Empty Prayer Cards
@@ -425,10 +402,9 @@ struct ContentView: View {
 
                         HStack {
 
-                            // Prayer Name - Right
+                            // Prayer Name
 
                             Text(prayer.name)
-
                                 .font(
                                     .custom(
                                         "GeezaPro-Bold",
@@ -438,15 +414,13 @@ struct ContentView: View {
 
                             Spacer()
 
-                            // Empty Circle - Left
+                            // Empty Circle
 
                             Circle()
-
                                 .stroke(
                                     .white.opacity(0.55),
                                     lineWidth: 2
                                 )
-
                                 .frame(
                                     width: 38 * scale,
                                     height: 38 * scale
@@ -477,7 +451,6 @@ struct ContentView: View {
                             RoundedRectangle(
                                 cornerRadius: 24 * scale
                             )
-
                             .stroke(
                                 .white.opacity(0.24),
                                 lineWidth: 1
@@ -491,22 +464,66 @@ struct ContentView: View {
                         )
 
                         .accessibilityLabel(
-
                             Text(
                                 "\(prayer.name)، الوقت غير متاح"
                             )
                         )
                     }
 
-                    // MARK: Loading Indicator
+                    // MARK: Loading
 
-                    if locating || model.loading {
+                    if homeLocation.isLocating ||
+                        model.loading {
 
                         ProgressView()
-
                             .tint(.white)
-
                             .padding(.top, 16)
+
+                    } else if selectedCityID.isEmpty ||
+                                model.city == nil {
+
+                        // MARK: Select City
+
+                        Button {
+
+                            homeLocation.presentLocationOptions()
+
+                        } label: {
+
+                            Label(
+                                "تحديد المدينة",
+                                systemImage: "location.fill"
+                            )
+                            .font(.headline)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 8)
+                        }
+
+                        .buttonStyle(.glass)
+                        .foregroundStyle(Color(.appYellow))
+                        .padding(.top, 20)
+
+                    } else if let error = model.loadError {
+
+                        // MARK: Prayer Schedule Error
+
+                        VStack(spacing: 12) {
+
+                            Text(error)
+                                .font(.callout)
+                                .foregroundStyle(
+                                    .white.opacity(0.8)
+                                )
+                                .multilineTextAlignment(.center)
+
+                            Button("إعادة المحاولة") {
+
+                                model.refresh()
+                            }
+                            .foregroundStyle(Color(.appYellow))
+                        }
+                        .padding(.top, 16)
+                        .padding(.horizontal, 24)
                     }
                 }
 
@@ -531,13 +548,11 @@ struct ContentView: View {
             if model.loading {
 
                 ProgressView()
-
                     .tint(.white)
 
             } else {
 
                 Text("مواقيت أمس غير متاحة")
-
                     .foregroundStyle(
                         .white.opacity(0.85)
                     )
@@ -554,14 +569,7 @@ struct ContentView: View {
             }
         }
 
-        .tint(
-
-            Color(
-                red: 1,
-                green: 0.85,
-                blue: 0.52
-            )
-        )
+        .tint(Color(.appYellow))
     }
 
     // MARK: - Ask About Current Prayer
@@ -570,13 +578,22 @@ struct ContentView: View {
 
         guard onboarded,
               !model.isDemo,
-              !prompt,
+              !homeLocation.showPrompt,
+              !homeLocation.showCities,
+              !homeLocation.isLocating,
               !showSettings,
               askEntry == nil,
-              let entry = model.schedule.today.last(where: { $0.time <= .now }),
+              model.pendingRemoval == nil,
+              let entry = model.schedule.today.last(
+                where: {
+                    $0.time <= .now
+                }
+              ),
+              Date.now.timeIntervalSince(entry.time) >= 900,
               model.state(entry) == .unconfirmed,
               !askedIDs.contains(entry.id),
-              !PhoneReminders.isHandled(entry.id) else {
+              !PhoneReminders.isHandled(entry.id)
+        else {
 
             return
         }
@@ -586,163 +603,14 @@ struct ContentView: View {
         askEntry = entry
     }
 
-    // MARK: - Save Location Preference
-
-    private func choose(_ value: String) {
-
-        cityError = nil
-
-        if choice == value {
-
-            revision += 1
-
-        } else {
-
-            choice = value
-        }
-    }
-
-    // MARK: - Apply Location Preference
-
-    private func applyChoice() async {
-
-        cityError = nil
-
-        locating = false
-
-        // MARK: No Location Selected
-
-        guard !choice.isEmpty else {
-
-            model.selectCity(nil)
-
-            return
-        }
-
-        // MARK: Manual City Selection
-
-        guard choice == automatic else {
-
-            let city = PrayerCity.availableCities.first {
-
-                $0.id == choice
-            }
-
-            model.selectCity(city)
-
-            if city == nil {
-
-                cityError =
-                    "تعذر العثور على المدينة، يرجى اختيارها من جديد"
-            }
-
-            return
-        }
-
-        // MARK: Automatic Location Detection
-
-        let saved = PrayerCity.availableCities.first {
-
-            $0.id == lastLocated
-        }
-
-        model.selectCity(saved)
-
-        let allowed = location.authorizationStatus == .authorizedWhenInUse
-            || location.authorizationStatus == .authorizedAlways
-
-        guard allowed || saved == nil else {
-
-            return
-        }
-
-        locating = saved == nil
-
-        location.requestLocation()
-
-        for await busy in location.$isLoading.values {
-
-            if !busy {
-
-                break
-            }
-        }
-
-        guard !Task.isCancelled,
-              choice == automatic,
-              !model.isDemo else {
-
-            return
-        }
-
-        guard let point = location.location,
-              location.errorMessage == nil else {
-
-            locating = false
-
-            if saved == nil {
-
-                cityError = location.errorMessage
-                    ?? "تعذر تحديد موقعك"
-            }
-
-            return
-        }
-
-        // MARK: Identify Current City
-
-        do {
-
-            let city = try await CityResolver()
-                .resolveCity(from: point)
-
-            guard !Task.isCancelled,
-                  choice == automatic,
-                  !model.isDemo else {
-
-                return
-            }
-
-            locating = false
-
-            lastLocated = city.id
-
-            model.selectCity(city)
-
-        } catch {
-
-            guard !Task.isCancelled,
-                  choice == automatic,
-                  !model.isDemo else {
-
-                return
-            }
-
-            locating = false
-
-            if saved == nil {
-
-                cityError =
-
-                    (error as? CityResolverError)?.errorDescription
-
-                    ?? "تعذر تحديد مدينتك. يمكنك اختيارها يدوياً"
-            }
-        }
-    }
-
     // MARK: - Live Sky Prayer Times
 
     private var source: SkyViewModel? {
-
-        // Original sample times for demo mode
 
         if model.isDemo {
 
             return .sample
         }
-
-        // Actual KACST prayer times
 
         guard let prayerTimes = model.todayTimes,
 
@@ -833,8 +701,6 @@ struct ContentView: View {
 
             } else {
 
-                // Default background before location selection
-
                 SkyBackground(
                     palette: .isha
                 )
@@ -842,9 +708,7 @@ struct ContentView: View {
         }
 
         .ignoresSafeArea()
-
         .allowsHitTesting(false)
-
         .accessibilityHidden(true)
     }
 }
@@ -884,5 +748,3 @@ struct ContentView: View {
 }
 
 #endif
-
-

@@ -8,6 +8,8 @@ struct PrayerCard: View {
     let time: String
     let state: PrayerState
     let scale: CGFloat
+    var isPrayerTime: Bool = false
+
     let action: () -> Void
 
     // MARK: - Colors
@@ -23,17 +25,23 @@ struct PrayerCard: View {
     private var countdown: String? {
 
         if case .upcoming(let text) = state {
+
             return text
         }
 
         return nil
     }
 
+    // MARK: - Expanded State
+
+    private var expanded: Bool {
+
+        isPrayerTime || countdown != nil
+    }
+
     // MARK: - Card Layout
 
     var body: some View {
-
-        let expanded = countdown != nil
 
         let shape = RoundedRectangle(
             cornerRadius: 25 * scale,
@@ -74,16 +82,20 @@ struct PrayerCard: View {
 
                 indicator
             }
+
             .padding(.leading, 28 * scale)
+
             .padding(.trailing, 43 * scale - 22)
+
             .padding(.top, expanded ? 9 * scale : 0)
+
             .frame(
                 height: (expanded ? 90 : 86) * scale
             )
 
-            // MARK: - Expanded Countdown
+            // MARK: - Expanded Card Content
 
-            if let countdown {
+            if expanded {
 
                 VStack(spacing: 0) {
 
@@ -93,57 +105,114 @@ struct PrayerCard: View {
                         .fill(.white.opacity(0.24))
                         .frame(height: scale)
 
-                    // Countdown Information
+                    if isPrayerTime {
 
-                    HStack(spacing: 0) {
+                        prayerTimeMessage
 
-                        Text("باقي على الأذان")
-                            .font(
-                                .custom(
-                                    "GeezaPro",
-                                    fixedSize: 19 * scale
-                                )
-                            )
-                            .foregroundStyle(
-                                .white.opacity(0.9)
-                            )
+                    } else if let countdown {
 
-                        Spacer(minLength: 8)
-
-                        Text(countdown)
-                            .font(
-                                .custom(
-                                    "GeezaPro-Bold",
-                                    fixedSize: 33 * scale
-                                )
-                            )
-                            .foregroundStyle(gold)
+                        countdownRow(countdown)
                     }
-                    .padding(.bottom, 8 * scale)
-                    .frame(height: 89 * scale)
                 }
+
                 .padding(.leading, 28 * scale)
                 .padding(.trailing, 32 * scale)
                 .transition(.opacity)
             }
         }
+
         .lineLimit(1)
+
         .minimumScaleFactor(0.75)
-        .environment(\.layoutDirection, .rightToLeft)
+
+        .environment(
+            \.layoutDirection,
+            .rightToLeft
+        )
+
         .foregroundStyle(
             expanded ? gold : Color.white
         )
+
         .background(
             expanded
                 ? Color.white.opacity(0.23)
                 : Color.black.opacity(0.19),
             in: shape
         )
+
         .overlay(
             shape.strokeBorder(
-                .white.opacity(expanded ? 0.56 : 0.23)
+                .white.opacity(
+                    expanded ? 0.56 : 0.23
+                )
             )
         )
+    }
+
+    // MARK: - Prayer Time Message
+
+    private var prayerTimeMessage: some View {
+
+        Text("حان الآن وقت الصلاة")
+            .font(
+                .custom(
+                    "GeezaPro-Bold",
+                    fixedSize: 25 * scale
+                )
+            )
+            .foregroundStyle(gold)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .padding(.bottom, 8 * scale)
+            .frame(height: 89 * scale)
+            .transition(.opacity)
+            .accessibilityLabel(
+                "حان الآن وقت صلاة \(name)"
+            )
+    }
+
+    // MARK: - Countdown Row
+
+    private func countdownRow(
+        _ countdown: String
+    ) -> some View {
+
+        HStack(spacing: 0) {
+
+            Text("باقي على الأذان")
+                .font(
+                    .custom(
+                        "GeezaPro",
+                        fixedSize: 19 * scale
+                    )
+                )
+                .foregroundStyle(
+                    .white.opacity(0.9)
+                )
+
+            Spacer(minLength: 8)
+
+            Text(verbatim: countdown)
+                .font(
+                    .custom(
+                        "GeezaPro-Bold",
+                        fixedSize: 33 * scale
+                    )
+                )
+                .monospacedDigit()
+                .foregroundStyle(gold)
+                .minimumScaleFactor(0.65)
+                .environment(
+                    \.layoutDirection,
+                    countdown.contains(":")
+                        ? .leftToRight
+                        : .rightToLeft
+                )
+        }
+
+        .padding(.bottom, 8 * scale)
+        .frame(height: 89 * scale)
     }
 
     // MARK: - Prayer Status Indicator
@@ -169,6 +238,9 @@ struct PrayerCard: View {
                     height: diameter
                 )
                 .frame(width: 44, height: 44)
+                .accessibilityLabel(
+                    "لم يحن وقت صلاة \(name)"
+                )
 
         // MARK: - Upcoming Prayer
 
@@ -207,6 +279,7 @@ struct PrayerCard: View {
                         )
                     )
                 }
+
                 .stroke(
                     gold,
                     style: StrokeStyle(
@@ -216,15 +289,19 @@ struct PrayerCard: View {
                     )
                 )
             }
+
             .frame(
                 width: diameter,
                 height: diameter
             )
+
             .frame(width: 44, height: 44)
+
             .environment(
                 \.layoutDirection,
                 .leftToRight
             )
+
             .accessibilityHidden(true)
 
         // MARK: - Unconfirmed Prayer
@@ -267,6 +344,7 @@ struct PrayerCard: View {
                             height: diameter
                         )
                         .overlay(
+
                             Circle()
                                 .strokeBorder(
                                     gold,
@@ -279,12 +357,20 @@ struct PrayerCard: View {
                                     )
                                 )
                         )
-                        .frame(width: 44, height: 44)
+                        .frame(
+                            width: 44,
+                            height: 44
+                        )
                 }
+
                 .contentShape(Rectangle())
             }
+
             .buttonStyle(.plain)
-            .accessibilityLabel("تسجيل صلاة \(name)")
+
+            .accessibilityLabel(
+                "تسجيل صلاة \(name)"
+            )
 
         // MARK: - Confirmed Prayer
 
@@ -310,17 +396,115 @@ struct PrayerCard: View {
                         width: 38 * scale,
                         height: 38 * scale
                     )
-                    .background(.white, in: Circle())
-                    .frame(width: 44, height: 44)
+                    .background(
+                        .white,
+                        in: Circle()
+                    )
+                    .frame(
+                        width: 44,
+                        height: 44
+                    )
                     .contentShape(Rectangle())
             }
+
             .buttonStyle(.plain)
+
             .accessibilityLabel(
                 "تم تسجيل صلاة \(name)"
             )
+
             .accessibilityHint(
                 "اضغط لطلب إلغاء التسجيل"
             )
         }
     }
 }
+
+// MARK: - Previews
+
+#if DEBUG
+
+#Preview("Prayer Cards") {
+
+    ZStack {
+
+        SkyBackground(palette: .isha)
+
+        VStack(spacing: 12) {
+
+            PrayerCard(
+                name: "الفجر",
+                time: "٥:١٥ ص",
+                state: .confirmed,
+                scale: 0.9
+            ) {}
+
+            PrayerCard(
+                name: "الظهر",
+                time: "١١:٥٦ ص",
+                state: .unconfirmed,
+                scale: 0.9
+            ) {}
+
+            PrayerCard(
+                name: "العصر",
+                time: "٣:٠٠ م",
+                state: .unconfirmed,
+                scale: 0.9,
+                isPrayerTime: true
+            ) {}
+
+            PrayerCard(
+                name: "المغرب",
+                time: "٥:١٧ م",
+                state: .future,
+                scale: 0.9
+            ) {}
+
+            PrayerCard(
+                name: "العشاء",
+                time: "٦:٤٧ م",
+                state: .future,
+                scale: 0.9
+            ) {}
+        }
+        .frame(width: 356)
+    }
+    .environment(\.layoutDirection, .rightToLeft)
+}
+
+#Preview("Countdown With Seconds") {
+
+    ZStack {
+
+        SkyBackground(palette: .fajr)
+
+        PrayerCard(
+            name: "الفجر",
+            time: "٥:١٥ ص",
+            state: .upcoming("١:١٧:٠٠"),
+            scale: 0.9
+        ) {}
+        .frame(width: 356)
+    }
+    .environment(\.layoutDirection, .rightToLeft)
+}
+
+#Preview("Countdown Under One Hour") {
+
+    ZStack {
+
+        SkyBackground(palette: .maghrib)
+
+        PrayerCard(
+            name: "المغرب",
+            time: "٥:١٧ م",
+            state: .upcoming("١٥ دقيقة"),
+            scale: 0.9
+        ) {}
+        .frame(width: 356)
+    }
+    .environment(\.layoutDirection, .rightToLeft)
+}
+
+#endif

@@ -1,57 +1,286 @@
 import Foundation
 import UserNotifications
+import UIKit
+
+// MARK: - App Notifications
 
 @MainActor
-final class AppNotifications: NSObject, UNUserNotificationCenterDelegate {
+final class AppNotifications: NSObject,
+                              UNUserNotificationCenterDelegate {
 
     static let shared = AppNotifications()
 
     private let center = UNUserNotificationCenter.current()
 
+    private var started = false
+
+    // MARK: - Initialization
+
+    private override init() {
+
+        super.init()
+    }
+
+    // MARK: - Start Notification Services
+
     func start() {
+
+        guard !started else { return }
+
+        started = true
+
         center.delegate = self
+
         PhoneReminders.register()
     }
 
+    // MARK: - Authorization Status
+
     func status() async -> UNAuthorizationStatus {
-        await center.notificationSettings().authorizationStatus
+
+        let settings = await center.notificationSettings()
+
+        return settings.authorizationStatus
     }
+
+    // MARK: - Check Notification Permission
+
+    func isAuthorized() async -> Bool {
+
+        let authorization = await status()
+
+        switch authorization {
+
+        case .authorized, .provisional, .ephemeral:
+
+            return true
+
+        default:
+
+            return false
+        }
+    }
+
+    // MARK: - Request Notification Permission
 
     @discardableResult
     func requestPermission() async -> Bool {
-        let granted = (try? await center.requestAuthorization(options: [.alert, .sound, .badge])) ?? false
-        PhoneSync.shared.sendSoon()
-        return granted
+
+        let currentStatus = await status()
+
+        switch currentStatus {
+
+        case .authorized, .ephemeral:
+
+            PhoneSync.shared.sendSoon()
+
+            return true
+
+        case .denied:
+
+            return false
+
+        case .notDetermined, .provisional:
+
+            do {
+
+                let granted = try await center
+                    .requestAuthorization(
+                        options: [
+                            .alert,
+                            .sound,
+                            .badge
+                        ]
+                    )
+
+                if granted {
+
+                    PhoneReminders.register()
+
+                    PhoneSync.shared.sendSoon()
+                }
+
+                return granted
+
+            } catch {
+
+                #if DEBUG
+
+                print(
+                    "Notification permission failed:",
+                    error.localizedDescription
+                )
+
+                #endif
+
+                return false
+            }
+
+        @unknown default:
+
+            return false
+        }
     }
 
-    func watchConnected() {
-        let content = UNMutableNotificationContent()
-        content.title = "تم ربط الساعة ⌚"
-        content.body = "بنذكّرك بالصلاة على ساعتك"
-        content.sound = .default
-        let request = UNNotificationRequest(identifier: "watch-connected", content: content, trigger: nil)
-        center.add(request)
+    // MARK: - Open Notification Settings
+
+    func openNotificationSettings() {
+
+        guard let url = URL(
+            string: UIApplication
+                .openNotificationSettingsURLString
+        ) else {
+            return
+        }
+
+        UIApplication.shared.open(url)
     }
+
+    // MARK: - Watch Connected Notification
+
+    func watchConnected() {
+
+        Task {
+
+            guard await isAuthorized() else {
+                return
+            }
+
+            let content = UNMutableNotificationContent()
+
+            content.title = "تم ربط الساعة ⌚"
+
+            content.body =
+                "بنذكّرك بالصلاة على ساعتك"
+
+            content.sound = .default
+
+            let request = UNNotificationRequest(
+
+                identifier: "watch-connected",
+
+                content: content,
+
+                trigger: nil
+            )
+
+            do {
+
+                try await center.add(request)
+
+            } catch {
+
+                #if DEBUG
+
+                print(
+                    "Watch notification failed:",
+                    error.localizedDescription
+                )
+
+                #endif
+            }
+        }
+    }
+
+    // MARK: - Foreground Notifications
 
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification
     ) async -> UNNotificationPresentationOptions {
-        [.banner, .sound]
+
+        let content = notification.request.content
+
+        let info = content.userInfo
+
+        // Check whether this prayer was already handled
+
+        if let raw = info["prayer"] as? Int,
+
+           let start = info["start"] as? Double {
+
+            let shouldSuppress = await MainActor.run {
+
+                guard let prayer = Prayer(
+                    rawValue: raw
+                ) else {
+                    return false
+                }
+
+                let date = Date(
+                    timeIntervalSince1970: start
+                )
+
+                let key = PhoneReminders.key(
+                    prayer,
+                    on: date
+                )
+
+                return PhoneReminders.isDone(
+                    key,
+                    prayer
+                )
+            }
+
+            if shouldSuppress {
+
+                return []
+            }
+        }
+
+        return [
+            .banner,
+            .list,
+            .sound
+        ]
     }
+
+    // MARK: - Notification Actions
 
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse
     ) async {
-        let info = response.notification.request.content.userInfo
-        guard response.actionIdentifier == PhoneReminders.yesAction,
+
+        let content = response.notification.request.content
+
+        let info = content.userInfo
+
+        // Only explicit confirmation marks a prayer complete
+
+        guard response.actionIdentifier ==
+                PhoneReminders.yesAction,
+
               let raw = info["prayer"] as? Int,
-              let prayer = Prayer(rawValue: raw),
-              let start = info["start"] as? Double else { return }
-        let date = Date(timeIntervalSince1970: start)
+
+              let start = info["start"] as? Double,
+
+              start.isFinite
+
+        else {
+            return
+        }
+
+        let date = Date(
+            timeIntervalSince1970: start
+        )
+
+        guard date <= Date.now else {
+            return
+        }
+
         await MainActor.run {
-            PhoneSync.shared.confirmFromNotification(prayer, start: date)
+
+            guard let prayer = Prayer(
+                rawValue: raw
+            ) else {
+                return
+            }
+
+            PhoneSync.shared.confirmFromNotification(
+                prayer,
+                start: date
+            )
         }
     }
 }

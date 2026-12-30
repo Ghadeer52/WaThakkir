@@ -1,155 +1,598 @@
 import Foundation
 import UserNotifications
 
+// MARK: - Prayer Log Updates
+
 extension Notification.Name {
-    static let prayerLogChanged = Notification.Name("WaThakkir.prayerLogChanged")
+
+    static let prayerLogChanged = Notification.Name(
+        "WaThakkir.prayerLogChanged"
+    )
 }
 
+// MARK: - Phone Reminders
+
+@MainActor
 enum PhoneReminders {
 
-    static let askCategory = "PHONE_ASK"
-    static let yesAction = "PHONE_YES"
+    // MARK: - Notification Identifiers
+
+    nonisolated static let askCategory = "PHONE_ASK"
+
+    nonisolated static let yesAction = "PHONE_YES"
 
     private static let prefix = "phone-"
+
     private static let maxPending = 60
-    private static let watchDelay: TimeInterval = 2 * 60
-    private static let handledKey = "WaThakkir.handledByWatch"
+
+    private static let handledKey =
+        "WaThakkir.handledByWatch"
+
+    private static var generation = 0
+
+    // MARK: - Saudi Calendar
 
     private static var calendar: Calendar {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "Asia/Riyadh") ?? .current
+
+        var calendar = Calendar(
+            identifier: .gregorian
+        )
+
+        calendar.timeZone =
+            TimeZone(identifier: "Asia/Riyadh")
+            ?? TimeZone(secondsFromGMT: 10800)!
+
         return calendar
     }
 
-    // MARK: - Setup
+    // MARK: - Notification Types
 
-    static func register() {
-        let ask = UNNotificationCategory(
-            identifier: askCategory,
-            actions: [
-                UNNotificationAction(identifier: yesAction, title: "نعم، صليتها")
-            ],
-            intentIdentifiers: []
-        )
-        UNUserNotificationCenter.current().setNotificationCategories([ask])
+    private enum ReminderKind {
+
+        case prayerStart
+        case reminder
     }
 
-    // MARK: - Keys
+    // MARK: - Scheduled Notification
 
-    static func key(_ prayer: Prayer, on day: Date) -> String {
-        let parts = calendar.dateComponents([.year, .month, .day], from: day)
+    private struct Reminder {
+
+        let identifier: String
+
+        let prayer: Prayer
+
+        let prayerKey: String
+
+        let start: Date
+
+        let date: Date
+
+        let kind: ReminderKind
+    }
+
+    // MARK: - Register Notification Actions
+
+    static func register() {
+
+        let yes = UNNotificationAction(
+            identifier: yesAction,
+            title: "نعم، صليتها",
+            options: []
+        )
+
+        let category = UNNotificationCategory(
+            identifier: askCategory,
+            actions: [yes],
+            intentIdentifiers: [],
+            options: []
+        )
+
+        UNUserNotificationCenter.current()
+            .setNotificationCategories([category])
+    }
+
+    // MARK: - Prayer Identifier
+
+    static func key(
+        _ prayer: Prayer,
+        on day: Date
+    ) -> String {
+
+        let parts = calendar.dateComponents(
+            [.year, .month, .day],
+            from: day
+        )
+
         return "\(parts.year ?? 0)-\(parts.month ?? 0)-\(parts.day ?? 0).\(prayer.rawValue)"
     }
 
-    static func key(_ prayer: Prayer, dayKey: String) -> String? {
-        let parts = dayKey.split(separator: "-").compactMap { Int($0) }
-        guard parts.count == 3 else { return nil }
+    static func key(
+        _ prayer: Prayer,
+        dayKey: String
+    ) -> String? {
+
+        let parts = dayKey.split(
+            separator: "-"
+        ).compactMap {
+
+            Int($0)
+        }
+
+        guard parts.count == 3 else {
+            return nil
+        }
+
         return "\(parts[0])-\(parts[1])-\(parts[2]).\(prayer.rawValue)"
     }
 
-    // MARK: - Done
+    // MARK: - Watch Handling
 
-    static func markHandled(_ key: String) {
-        var keys = UserDefaults.standard.stringArray(forKey: handledKey) ?? []
-        guard !keys.contains(key) else { return }
+    static func markHandled(
+        _ key: String
+    ) {
+
+        var keys = UserDefaults.standard.stringArray(
+            forKey: handledKey
+        ) ?? []
+
+        guard !keys.contains(key) else {
+            return
+        }
+
         keys.append(key)
-        UserDefaults.standard.set(Array(keys.suffix(40)), forKey: handledKey)
+
+        UserDefaults.standard.set(
+            Array(keys.suffix(40)),
+            forKey: handledKey
+        )
     }
 
-    static func isHandled(_ key: String) -> Bool {
-        (UserDefaults.standard.stringArray(forKey: handledKey) ?? []).contains(key)
+    static func isHandled(
+        _ key: String
+    ) -> Bool {
+
+        let keys = UserDefaults.standard.stringArray(
+            forKey: handledKey
+        ) ?? []
+
+        return keys.contains(key)
     }
 
-    static func isDone(_ key: String, _ prayer: Prayer) -> Bool {
-        isHandled(key) || PrayerLog().contains(PrayerEntry(id: key, prayer: prayer, time: .now))
+    // MARK: - Check Prayer Completion
+
+    static func isDone(
+        _ key: String,
+        _ prayer: Prayer
+    ) -> Bool {
+
+        if isHandled(key) {
+
+            return true
+        }
+
+        let entry = PrayerEntry(
+            id: key,
+            prayer: prayer,
+            time: .now
+        )
+
+        return PrayerLog().contains(entry)
     }
 
-    // MARK: - Schedule
+    // MARK: - Schedule Notifications
 
-    static func schedule(_ days: [SyncDayTimes], every minutes: Int, watchPaired: Bool) async {
+    static func schedule(
+        _ days: [SyncDayTimes],
+        every minutes: Int,
+        watchPaired: Bool
+    ) async {
+
+        generation += 1
+
+        let currentGeneration = generation
+
         let center = UNUserNotificationCenter.current()
-        let old = await center.pendingNotificationRequests()
-            .map(\.identifier)
-            .filter { $0.hasPrefix(prefix) }
-        center.removePendingNotificationRequests(withIdentifiers: old)
 
-        let status = await center.notificationSettings().authorizationStatus
-        guard status == .authorized || status == .provisional else { return }
+        let settings = await center.notificationSettings()
+
+        guard currentGeneration == generation,
+              !Task.isCancelled
+        else {
+            return
+        }
+
+        guard settings.authorizationStatus == .authorized
+                || settings.authorizationStatus == .provisional
+                || settings.authorizationStatus == .ephemeral
+        else {
+            return
+        }
 
         let now = Date.now
-        let interval = TimeInterval(max(minutes, 1) * 60)
-        var count = 0
 
-        for day in days {
-            for (prayer, start, end) in windows(day) where end > now {
-                let key = key(prayer, on: start)
-                guard !isDone(key, prayer) else { continue }
+        let interval = TimeInterval(
+            max(1, minutes) * 60
+        )
 
-                var dates = [watchPaired ? start + watchDelay : start]
-                var next = start + interval
-                while next < end {
-                    dates.append(next)
-                    next += interval
+        var prayerStarts: [Reminder] = []
+
+        var firstReminders: [Reminder] = []
+
+        var additionalReminders: [Reminder] = []
+
+        // MARK: - Prepare Prayer Notifications
+
+        for day in days.prefix(7) {
+
+            for (prayer, start, end) in windows(day) {
+
+                guard end > now,
+                      end > start
+                else {
+                    continue
                 }
 
-                for (index, date) in dates.enumerated() where date > now {
-                    guard count < maxPending else { return }
-                    let content = content(prayer, start: start, first: index == 0, watchPaired: watchPaired)
-                    let trigger = UNTimeIntervalNotificationTrigger(
-                        timeInterval: max(1, date.timeIntervalSince(now)),
-                        repeats: false
+                let prayerKey = key(
+                    prayer,
+                    on: start
+                )
+
+                guard !isDone(
+                    prayerKey,
+                    prayer
+                ) else {
+                    continue
+                }
+
+                // MARK: Exact Prayer Time
+
+                if start > now {
+
+                    prayerStarts.append(
+
+                        Reminder(
+                            identifier:
+                                "\(prefix)\(prayerKey)-start",
+                            prayer: prayer,
+                            prayerKey: prayerKey,
+                            start: start,
+                            date: start,
+                            kind: .prayerStart
+                        )
                     )
-                    try? await center.add(UNNotificationRequest(
-                        identifier: "\(prefix)\(key)-\(index)",
-                        content: content,
-                        trigger: trigger
-                    ))
-                    count += 1
                 }
+
+                // MARK: Follow-up Reminders
+
+                var reminderDate =
+                    start.addingTimeInterval(interval)
+
+                var index = 1
+
+                var firstAvailable = true
+
+                while reminderDate < end {
+
+                    if reminderDate > now {
+
+                        let reminder = Reminder(
+                            identifier:
+                                "\(prefix)\(prayerKey)-reminder-\(index)",
+                            prayer: prayer,
+                            prayerKey: prayerKey,
+                            start: start,
+                            date: reminderDate,
+                            kind: .reminder
+                        )
+
+                        if firstAvailable {
+
+                            firstReminders.append(reminder)
+
+                            firstAvailable = false
+
+                        } else {
+
+                            additionalReminders.append(
+                                reminder
+                            )
+                        }
+                    }
+
+                    reminderDate =
+                        reminderDate.addingTimeInterval(
+                            interval
+                        )
+
+                    index += 1
+                }
+            }
+        }
+
+        // MARK: - Prioritize Upcoming Notifications
+
+        prayerStarts.sort {
+
+            $0.date < $1.date
+        }
+
+        firstReminders.sort {
+
+            $0.date < $1.date
+        }
+
+        additionalReminders.sort {
+
+            $0.date < $1.date
+        }
+
+        let pending = await center
+            .pendingNotificationRequests()
+
+        guard currentGeneration == generation,
+              !Task.isCancelled
+        else {
+            return
+        }
+
+        let otherCount = pending.filter {
+
+            !$0.identifier.hasPrefix(prefix)
+
+        }.count
+
+        let availableSlots = max(
+            0,
+            min(maxPending, 64 - otherCount)
+        )
+
+        // Prioritize prayer starts and near-term reminders
+
+        let immediateReminders = Array(
+            firstReminders.prefix(10)
+        )
+
+        let remainingReminders = Array(
+            firstReminders.dropFirst(10)
+        )
+
+        let upcomingReminders = (
+            remainingReminders + additionalReminders
+        ).sorted {
+
+            $0.date < $1.date
+        }
+
+        let prioritized =
+            prayerStarts
+            + immediateReminders
+            + upcomingReminders
+
+        let selected = Array(
+            prioritized.prefix(availableSlots)
+        )
+
+        // MARK: - Remove Outdated Requests
+
+        let intendedIDs = Set(
+            selected.map(\.identifier)
+        )
+
+        let outdatedIDs = pending
+            .map(\.identifier)
+            .filter {
+
+                $0.hasPrefix(prefix)
+                    && !intendedIDs.contains($0)
+            }
+
+        if !outdatedIDs.isEmpty {
+
+            center.removePendingNotificationRequests(
+                withIdentifiers: outdatedIDs
+            )
+        }
+
+        // MARK: - Schedule Selected Requests
+
+        for reminder in selected {
+
+            guard currentGeneration == generation,
+                  !Task.isCancelled
+            else {
+                return
+            }
+
+            guard reminder.date > .now,
+
+                  !isDone(
+                    reminder.prayerKey,
+                    reminder.prayer
+                  )
+
+            else {
+                continue
+            }
+
+            let content = notificationContent(
+                for: reminder
+            )
+
+            var components = calendar.dateComponents(
+                [
+                    .year,
+                    .month,
+                    .day,
+                    .hour,
+                    .minute,
+                    .second
+                ],
+                from: reminder.date
+            )
+
+            components.timeZone = calendar.timeZone
+            components.calendar = calendar
+
+            let trigger = UNCalendarNotificationTrigger(
+                dateMatching: components,
+                repeats: false
+            )
+
+            let request = UNNotificationRequest(
+                identifier: reminder.identifier,
+                content: content,
+                trigger: trigger
+            )
+
+            do {
+
+                try await center.add(request)
+
+                if isDone(
+                    reminder.prayerKey,
+                    reminder.prayer
+                ) {
+
+                    center.removePendingNotificationRequests(
+                        withIdentifiers: [
+                            reminder.identifier
+                        ]
+                    )
+                }
+
+            } catch {
+
+                #if DEBUG
+
+                print(
+                    "Notification scheduling failed:",
+                    reminder.identifier,
+                    error.localizedDescription
+                )
+
+                #endif
             }
         }
     }
 
-    static func cancel(_ key: String) {
-        let center = UNUserNotificationCenter.current()
-        let start = "\(prefix)\(key)-"
-        center.getPendingNotificationRequests { requests in
-            center.removePendingNotificationRequests(
-                withIdentifiers: requests.map(\.identifier).filter { $0.hasPrefix(start) }
-            )
-        }
-        center.getDeliveredNotifications { notifications in
-            center.removeDeliveredNotifications(
-                withIdentifiers: notifications.map(\.request.identifier).filter { $0.hasPrefix(start) }
-            )
-        }
-    }
+    // MARK: - Notification Content
 
-    // MARK: - Text
+    private static func notificationContent(
+        for reminder: Reminder
+    ) -> UNMutableNotificationContent {
 
-    private static func content(_ prayer: Prayer, start: Date, first: Bool, watchPaired: Bool) -> UNMutableNotificationContent {
         let content = UNMutableNotificationContent()
-        if first && watchPaired {
-            content.title = "البس ساعتك ⌚"
-            content.body = "عشان نتابع صلاة \(prayer.name)"
-        } else if first {
-            content.title = "حان وقت صلاة \(prayer.name)"
-        } else {
-            content.title = "صليت \(prayer.name)؟"
+
+        switch reminder.kind {
+
+        case .prayerStart:
+
+            content.title =
+                "حان الآن وقت صلاة \(reminder.prayer.name)"
+
+        case .reminder:
+
+            content.title =
+                "صليت \(reminder.prayer.name)؟"
         }
+
         content.sound = .default
+
         content.categoryIdentifier = askCategory
-        content.userInfo = ["prayer": prayer.rawValue, "start": start.timeIntervalSince1970]
+
+        content.threadIdentifier =
+            reminder.prayerKey
+
+        content.userInfo = [
+
+            "prayer": reminder.prayer.rawValue,
+
+            "start": reminder.start.timeIntervalSince1970
+        ]
+
         return content
     }
 
-    private static func windows(_ day: SyncDayTimes) -> [(Prayer, Date, Date)] {
+    // MARK: - Cancel Prayer Notifications
+
+    static func cancel(
+        _ key: String
+    ) {
+
+        let start = "\(prefix)\(key)-"
+
+        // Remove pending notifications
+
+        UNUserNotificationCenter.current()
+            .getPendingNotificationRequests { requests in
+
+                let identifiers = requests
+                    .map(\.identifier)
+                    .filter {
+
+                        $0.hasPrefix(start)
+                    }
+
+                UNUserNotificationCenter.current()
+                    .removePendingNotificationRequests(
+                        withIdentifiers: identifiers
+                    )
+            }
+
+        // Remove delivered notifications
+
+        UNUserNotificationCenter.current()
+            .getDeliveredNotifications { notifications in
+
+                let identifiers = notifications
+                    .map(\.request.identifier)
+                    .filter {
+
+                        $0.hasPrefix(start)
+                    }
+
+                UNUserNotificationCenter.current()
+                    .removeDeliveredNotifications(
+                        withIdentifiers: identifiers
+                    )
+            }
+    }
+    // MARK: - Prayer Windows
+
+    private static func windows(
+        _ day: SyncDayTimes
+    ) -> [(Prayer, Date, Date)] {
+
         [
-            (.fajr, day.fajrStart, day.fajrEnd),
-            (.dhuhr, day.dhuhrStart, day.dhuhrEnd),
-            (.asr, day.asrStart, day.asrEnd),
-            (.maghrib, day.maghribStart, day.maghribEnd),
-            (.isha, day.ishaStart, day.ishaEnd)
+            (
+                .fajr,
+                day.fajrStart,
+                day.fajrEnd
+            ),
+
+            (
+                .dhuhr,
+                day.dhuhrStart,
+                day.dhuhrEnd
+            ),
+
+            (
+                .asr,
+                day.asrStart,
+                day.asrEnd
+            ),
+
+            (
+                .maghrib,
+                day.maghribStart,
+                day.maghribEnd
+            ),
+
+            (
+                .isha,
+                day.ishaStart,
+                day.ishaEnd
+            )
         ]
     }
 }
