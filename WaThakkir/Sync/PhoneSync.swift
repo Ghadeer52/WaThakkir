@@ -4,7 +4,7 @@
 //
 //  Sends the watch what it needs: the prayer times of the coming days and the
 //  reminder interval the user chose in Settings.
-//  iPhone → watch only. "Prayed" sync in both directions comes later.
+//  "Prayed" ✓ syncs in both directions. Removing a ✓ is not synced yet.
 //
 //  Uses SyncMessages.swift and PrayerStatus.swift from the watch folder.
 //  Both must be members of the WaThakkir (iPhone) target too.
@@ -15,6 +15,11 @@ import UIKit
 import WatchConnectivity
 import os
 
+extension Notification.Name {
+    /// Posted after a ✓ from the watch is saved, so the screen can reload.
+    static let watchPrayerSaved = Notification.Name("WaThakkir.watchPrayerSaved")
+}
+
 // Same raw values as the watch's Prayer (fajr = 0 … isha = 4), so both sides read the same JSON.
 extension Prayer: Codable {}
 
@@ -22,6 +27,9 @@ extension Prayer: Codable {}
 final class PhoneSync: NSObject {
 
     static let shared = PhoneSync()
+
+    /// Same value as `SyncKey.record`, readable from the background delegate call.
+    nonisolated private static let recordKey = "record"
 
     private let service = PrayerScheduleService()
     private let log = Logger(subsystem: "WaThakkir", category: "PhoneSync")
@@ -32,6 +40,9 @@ final class PhoneSync: NSObject {
 
     private var lastSent: SyncSettings?
     private var pendingSend: Task<Void, Never>?
+
+    /// ✓ tapped before the connection was ready. Sent once it is.
+    private var waiting: [SyncRecord] = []
 
     private var saudi: Calendar {
         var calendar = Calendar(identifier: .gregorian)
@@ -97,6 +108,38 @@ final class PhoneSync: NSObject {
         } catch {
             log.error("Could not send to the watch: \(error.localizedDescription)")
         }
+    }
+
+    // MARK: - Prayed (both directions)
+
+    /// A ✓ tapped on the iPhone.
+    func send(_ record: SyncRecord) {
+        let session = WCSession.default
+        guard session.activationState == .activated else {
+            waiting.append(record)
+            return
+        }
+        guard session.isPaired,
+              session.isWatchAppInstalled,
+              let data = SyncCoding.encode(record) else { return }
+        // Queued by the system until the watch can be reached.
+        session.transferUserInfo([SyncKey.record: data])
+    }
+
+    private func sendWaiting() {
+        let records = waiting
+        waiting.removeAll()
+        records.forEach(send)
+    }
+
+    /// A ✓ saved on the watch. The iPhone only stores ✓, so other statuses are ignored.
+    private func receive(_ data: Data) {
+        guard let record = SyncCoding.decode(SyncRecord.self, from: data),
+              case .completed = record.status,
+              let id = PrayerLog.id(day: record.day, prayer: record.prayer) else { return }
+        var prayerLog = PrayerLog()
+        prayerLog.confirm(id: id)
+        NotificationCenter.default.post(name: .watchPrayerSaved, object: nil)
     }
 
     // MARK: - Build the message
@@ -169,7 +212,15 @@ extension PhoneSync: WCSessionDelegate {
                              activationDidCompleteWith state: WCSessionActivationState,
                              error: Error?) {
         guard state == .activated else { return }
-        Task { @MainActor in PhoneSync.shared.sendSoon() }
+        Task { @MainActor in
+            PhoneSync.shared.sendWaiting()
+            PhoneSync.shared.sendSoon()
+        }
+    }
+
+    nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+        guard let data = userInfo[Self.recordKey] as? Data else { return }
+        Task { @MainActor in PhoneSync.shared.receive(data) }
     }
 
     // The watch app was installed, or another watch was paired.

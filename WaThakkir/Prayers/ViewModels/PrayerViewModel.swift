@@ -81,6 +81,13 @@ final class PrayerViewModel {
             zone: zone,
             times: { _ in [] }
         )
+
+        // A ✓ arrived from the watch: read the saved log again.
+        NotificationCenter.default.addObserver(
+            forName: .watchPrayerSaved, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.reloadLog() }
+        }
     }
  
     // MARK: - Demo Status
@@ -308,6 +315,15 @@ final class PrayerViewModel {
         case .unconfirmed:
  
             log.confirm(entry, at: now)
+
+            // Demo confirmations stay on the phone.
+            if !isDemo && log.contains(entry) {
+                PhoneSync.shared.send(SyncRecord(
+                    day: DayKey.of(entry.time, calendar: schedule.calendar),
+                    prayer: entry.prayer,
+                    status: .completed(at: now, source: .fromPhone)
+                ))
+            }
  
         case .confirmed:
  
@@ -319,6 +335,14 @@ final class PrayerViewModel {
         }
     }
  
+    // MARK: - Watch Sync
+
+    private func reloadLog() {
+        // Demo mode keeps its own temporary log.
+        guard !isDemo else { return }
+        log = PrayerLog(defaults: defaults)
+    }
+
     // MARK: - Remove Confirmation
  
     func remove(_ entry: PrayerEntry) {
