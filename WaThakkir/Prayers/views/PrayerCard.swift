@@ -2,37 +2,52 @@ import SwiftUI
 
 // MARK: - Prayer Card
 
+@MainActor
 struct PrayerCard: View {
 
     let name: String
     let time: String
     let state: PrayerState
     let scale: CGFloat
+
     var isPrayerTime: Bool = false
 
-    /// What VoiceOver says for the time and the countdown,
-    /// because "٥:١٥ ص" and "١:١٧:٠٠" aren't clear when read aloud.
+    // MARK: - VoiceOver
+
     var spokenTime: String? = nil
     var spokenCountdown: String? = nil
 
+    // MARK: - Tutorial
+
+    var tutorialTargetsEnabled: Bool = true
+
+    var tutorialPreviewConfirmed: Bool? = nil
+
+    var tutorialAction: (() -> Void)? = nil
+
     let action: () -> Void
+
+    // MARK: - Language
+
+    private let language = DemoLanguage.shared
 
     // MARK: - Dynamic Type
 
     @Environment(\.dynamicTypeSize)
     private var typeSize
 
-    /// 1 at the default text size, and grows with the user's setting.
+    @Environment(\.accessibilityReduceMotion)
+    private var reduceMotion
+
     @ScaledMetric(relativeTo: .title2)
     private var type: CGFloat = 1
 
-    /// One row can't hold the name, the time and the button at these sizes.
     private var stacked: Bool {
 
-        typeSize >= .xxxLarge
+        typeSize >= .xxxLarge ||
+        (language.isEnglish && typeSize >= .xxLarge)
     }
 
-    /// Design size x card width x the user's text size.
     private func textSize(
         _ size: CGFloat
     ) -> CGFloat {
@@ -40,7 +55,6 @@ struct PrayerCard: View {
         size * scale * type
     }
 
-    /// The circles grow too, but less than the text.
     private var iconScale: CGFloat {
 
         scale * min(max(type, 1), 1.6)
@@ -54,13 +68,49 @@ struct PrayerCard: View {
         blue: 0.52
     )
 
+    // MARK: - Display State
+
+    private var displayState: PrayerState {
+
+        guard let tutorialPreviewConfirmed else {
+            return state
+        }
+
+        switch state {
+
+        case .confirmed, .unconfirmed:
+
+            return tutorialPreviewConfirmed
+                ? .confirmed
+                : .unconfirmed
+
+        case .future, .upcoming:
+
+            return state
+        }
+    }
+
+    // MARK: - Display Name
+
+    private var displayName: String {
+
+        language.prayerName(name)
+    }
+
+    // MARK: - Display Time
+
+    private var displayTime: String {
+
+        language.prayerTime(time)
+    }
+
     // MARK: - Countdown
 
     private var countdown: String? {
 
-        if case .upcoming(let text) = state {
+        if case .upcoming(let text) = displayState {
 
-            return text
+            return language.countdown(text)
         }
 
         return nil
@@ -71,6 +121,24 @@ struct PrayerCard: View {
     private var expanded: Bool {
 
         isPrayerTime || countdown != nil
+    }
+
+    // MARK: - Card Action
+
+    private func handleAction() {
+
+        if let tutorialAction {
+
+            tutorialAction()
+
+            return
+        }
+
+        guard tutorialPreviewConfirmed == nil else {
+            return
+        }
+
+        action()
     }
 
     // MARK: - Card Layout
@@ -84,7 +152,7 @@ struct PrayerCard: View {
 
         VStack(spacing: 0) {
 
-            // MARK: - Prayer Information
+            // MARK: Prayer Information
 
             Group {
 
@@ -97,26 +165,19 @@ struct PrayerCard: View {
                     rowInformation
                 }
             }
-
             .padding(.leading, 28 * scale)
-
             .padding(.trailing, 43 * scale - 22)
-
             .padding(.top, expanded ? 9 * scale : 0)
-
             .padding(.vertical, stacked ? 14 * scale : 0)
-
             .frame(
                 minHeight: (expanded ? 90 : 86) * scale
             )
 
-            // MARK: - Expanded Card Content
+            // MARK: Expanded Card Content
 
             if expanded {
 
                 VStack(spacing: 0) {
-
-                    // Divider
 
                     Rectangle()
                         .fill(.white.opacity(0.24))
@@ -129,35 +190,23 @@ struct PrayerCard: View {
                     } else if let countdown {
 
                         countdownRow(countdown)
+                            .tutorialTarget(.prayerCountdown)
                     }
                 }
-
-                .padding(.leading, 28 * scale)
-                .padding(.trailing, 32 * scale)
-                .transition(.opacity)
+                .padding(.horizontal, 28 * scale)
             }
         }
-
         .lineLimit(stacked ? nil : 1)
-
         .minimumScaleFactor(0.75)
-
-        .environment(
-            \.layoutDirection,
-            .rightToLeft
-        )
-
         .foregroundStyle(
             expanded ? gold : Color.white
         )
-
         .background(
             expanded
                 ? Color.white.opacity(0.23)
                 : Color.black.opacity(0.19),
             in: shape
         )
-
         .overlay(
             shape.strokeBorder(
                 .white.opacity(
@@ -166,13 +215,37 @@ struct PrayerCard: View {
             )
         )
 
-        // MARK: - VoiceOver
+        // MARK: Tutorial Visibility
 
-        // The whole card is one element: name, time, then state.
+        .transformPreference(
+            TutorialTargetKey.self
+        ) { targets in
+
+            if !tutorialTargetsEnabled {
+
+                targets.removeAll()
+            }
+        }
+
+        // MARK: Tutorial Animation
+
+        .animation(
+            reduceMotion
+                ? nil
+                : .easeInOut(duration: 0.25),
+            value: tutorialPreviewConfirmed
+        )
+
+        // MARK: VoiceOver
+
         .accessibilityElement(children: .ignore)
 
         .accessibilityLabel(
-            Text("صلاة \(name)")
+            Text(
+                verbatim: language.isEnglish
+                    ? "\(displayName) prayer"
+                    : "صلاة \(displayName)"
+            )
         )
 
         .accessibilityValue(
@@ -191,75 +264,115 @@ struct PrayerCard: View {
 
             if canTap {
 
-                action()
+                handleAction()
             }
         }
+
+        // MARK: Language and Direction
+
+        .demoLanguageEnvironment(language)
     }
 
     // MARK: - VoiceOver Text
 
     private var canTap: Bool {
 
-        state == .unconfirmed || state == .confirmed
+        displayState == .unconfirmed ||
+        displayState == .confirmed
     }
 
     private var spokenValue: String {
 
-        var parts = [spokenTime ?? time]
+        var parts = [
+
+            language.isEnglish
+                ? displayTime
+                : spokenTime ?? time
+        ]
 
         if isPrayerTime {
 
             parts.append(
-                String(localized: "حان الآن وقت الصلاة")
+                language.text(
+                    "حان الآن وقت الصلاة",
+                    "It's time to pray"
+                )
             )
         }
 
-        switch state {
+        switch displayState {
 
         case .future:
 
             parts.append(
-                String(localized: "لم يحن وقتها")
+                language.text(
+                    "لم يحن وقتها",
+                    "Prayer time has not started yet"
+                )
             )
 
         case .upcoming(let text):
 
-            parts.append(
-                String(localized: "باقي على الأذان \(spokenCountdown ?? text)")
-            )
+            if language.isEnglish {
+
+                parts.append(
+                    "Time until Adhan: \(language.countdown(text))"
+                )
+
+            } else {
+
+                parts.append(
+                    "باقي على الأذان \(spokenCountdown ?? text)"
+                )
+            }
 
         case .unconfirmed:
 
-            // Never "not prayed": it only isn't recorded.
             parts.append(
-                String(localized: "لم تُسجَّل بعد")
+                language.text(
+                    "لم تُسجَّل بعد",
+                    "Not recorded yet"
+                )
             )
 
         case .confirmed:
 
             parts.append(
-                String(localized: "تم تسجيلها")
+                language.text(
+                    "تم تسجيلها",
+                    "Prayer recorded"
+                )
             )
         }
 
-        return parts.joined(separator: "، ")
+        return parts.joined(
+            separator: language.isEnglish
+                ? ", "
+                : "، "
+        )
     }
 
     private var spokenHint: String {
 
-        switch state {
+        switch displayState {
 
         case .unconfirmed:
 
-            String(localized: "يسجّل أنك صليتها")
+            return language.text(
+                "يسجّل أنك صليتها",
+                "Records that you have prayed"
+            )
 
         case .confirmed:
 
-            String(localized: "يطلب إلغاء التسجيل")
+            return language.text(
+                "يطلب إلغاء التسجيل",
+                "Asks whether to remove the prayer record"
+            )
 
         case .future, .upcoming:
 
-            ""
+            return ""
         }
     }
 
@@ -271,7 +384,11 @@ struct PrayerCard: View {
 
             nameText
                 .frame(
-                    width: expanded ? nil : textSize(82),
+                    width: expanded
+                        ? nil
+                        : textSize(
+                            language.isEnglish ? 86 : 82
+                        ),
                     alignment: .leading
                 )
                 .padding(
@@ -302,7 +419,7 @@ struct PrayerCard: View {
 
                 Spacer(minLength: 4)
 
-                if state != .unconfirmed {
+                if displayState != .unconfirmed {
 
                     indicator
                 }
@@ -310,7 +427,7 @@ struct PrayerCard: View {
 
             timeText
 
-            if state == .unconfirmed {
+            if displayState == .unconfirmed {
 
                 indicator
             }
@@ -321,48 +438,74 @@ struct PrayerCard: View {
         )
     }
 
+    // MARK: - Prayer Name
+
     private var nameText: some View {
 
-        Text(name)
+        Text(verbatim: displayName)
             .font(
-                .custom(
-                    "GeezaPro-Bold",
-                    fixedSize: textSize(23)
-                )
+                language.isEnglish
+                    ? .system(
+                        size: textSize(19),
+                        weight: .semibold
+                    )
+                    : .custom(
+                        "GeezaPro-Bold",
+                        fixedSize: textSize(23)
+                    )
             )
             .lineLimit(1)
+            .minimumScaleFactor(0.75)
     }
+
+    // MARK: - Prayer Time
 
     private var timeText: some View {
 
-        Text(time)
+        Text(verbatim: displayTime)
             .font(
-                .custom(
-                    "GeezaPro",
-                    fixedSize: textSize(expanded ? 22 : 18)
-                )
+                language.isEnglish
+                    ? .system(
+                        size: textSize(expanded ? 19 : 16),
+                        weight: .regular
+                    )
+                    : .custom(
+                        "GeezaPro",
+                        fixedSize: textSize(expanded ? 22 : 18)
+                    )
             )
             .lineLimit(1)
+            .minimumScaleFactor(0.75)
     }
 
     // MARK: - Prayer Time Message
 
     private var prayerTimeMessage: some View {
 
-        Text("حان الآن وقت الصلاة")
-            .font(
-                .custom(
+        Text(
+            verbatim: language.text(
+                "حان الآن وقت الصلاة",
+                "It's time to pray"
+            )
+        )
+        .font(
+            language.isEnglish
+                ? .system(
+                    size: textSize(22),
+                    weight: .semibold
+                )
+                : .custom(
                     "GeezaPro-Bold",
                     fixedSize: textSize(25)
                 )
-            )
-            .foregroundStyle(gold)
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity)
-            .padding(.top, stacked ? 12 * scale : 0)
-            .padding(.bottom, (stacked ? 14 : 8) * scale)
-            .frame(minHeight: 89 * scale)
-            .transition(.opacity)
+        )
+        .foregroundStyle(gold)
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .padding(.top, stacked ? 12 * scale : 0)
+        .padding(.bottom, (stacked ? 14 : 8) * scale)
+        .frame(minHeight: 89 * scale)
+        .transition(.opacity)
     }
 
     // MARK: - Countdown Row
@@ -378,20 +521,34 @@ struct PrayerCard: View {
                     spacing: 6 * scale
                 )
             )
-            : AnyLayout(HStackLayout(spacing: 0))
+            : AnyLayout(
+                HStackLayout(spacing: 0)
+            )
 
         return layout {
 
-            Text("باقي على الأذان")
-                .font(
-                    .custom(
+            Text(
+                verbatim: language.text(
+                    "باقي على الأذان",
+                    "Time until Adhan"
+                )
+            )
+            .font(
+                language.isEnglish
+                    ? .system(
+                        size: textSize(16),
+                        weight: .regular
+                    )
+                    : .custom(
                         "GeezaPro",
                         fixedSize: textSize(19)
                     )
-                )
-                .foregroundStyle(
-                    .white.opacity(0.9)
-                )
+            )
+            .foregroundStyle(
+                .white.opacity(0.9)
+            )
+            .lineLimit(stacked ? nil : 1)
+            .minimumScaleFactor(0.75)
 
             if !stacked {
 
@@ -400,10 +557,19 @@ struct PrayerCard: View {
 
             Text(verbatim: countdown)
                 .font(
-                    .custom(
-                        "GeezaPro-Bold",
-                        fixedSize: textSize(33)
-                    )
+                    language.isEnglish
+                        ? .system(
+                            size: textSize(
+                                countdown.contains(":")
+                                    ? 28
+                                    : 23
+                            ),
+                            weight: .bold
+                        )
+                        : .custom(
+                            "GeezaPro-Bold",
+                            fixedSize: textSize(33)
+                        )
                 )
                 .monospacedDigit()
                 .lineLimit(1)
@@ -411,12 +577,12 @@ struct PrayerCard: View {
                 .minimumScaleFactor(0.65)
                 .environment(
                     \.layoutDirection,
-                    countdown.contains(":")
+                    countdown.contains(":") ||
+                    language.isEnglish
                         ? .leftToRight
                         : .rightToLeft
                 )
         }
-
         .padding(.top, stacked ? 12 * scale : 0)
         .padding(.bottom, (stacked ? 14 : 8) * scale)
         .frame(
@@ -432,15 +598,12 @@ struct PrayerCard: View {
     private var indicator: some View {
 
         let scale = iconScale
-
         let diameter = 40 * scale
-
-        // Never smaller than the 44-point touch target.
         let target = max(44, diameter)
 
-        switch state {
+        switch displayState {
 
-        // MARK: - Future Prayer
+        // MARK: Future Prayer
 
         case .future:
 
@@ -453,9 +616,12 @@ struct PrayerCard: View {
                     width: diameter,
                     height: diameter
                 )
-                .frame(width: target, height: target)
+                .frame(
+                    width: target,
+                    height: target
+                )
 
-        // MARK: - Upcoming Prayer
+        // MARK: Upcoming Prayer
 
         case .upcoming:
 
@@ -466,8 +632,6 @@ struct PrayerCard: View {
                         gold,
                         lineWidth: 2.3 * scale
                     )
-
-                // Custom Clock Hands
 
                 Path { hands in
 
@@ -492,7 +656,6 @@ struct PrayerCard: View {
                         )
                     )
                 }
-
                 .stroke(
                     gold,
                     style: StrokeStyle(
@@ -502,90 +665,129 @@ struct PrayerCard: View {
                     )
                 )
             }
-
             .frame(
                 width: diameter,
                 height: diameter
             )
-
-            .frame(width: target, height: target)
-
+            .frame(
+                width: target,
+                height: target
+            )
             .environment(
                 \.layoutDirection,
                 .leftToRight
             )
 
-        // MARK: - Unconfirmed Prayer
+        // MARK: Unconfirmed Prayer
 
         case .unconfirmed:
 
-            Button(action: action) {
+            Button {
 
-                HStack(spacing: max(4, 34 * scale - 22)) {
+                handleAction()
 
-                    Text("صليتها")
-                        .font(
-                            .custom(
+            } label: {
+
+                HStack(
+                    spacing: max(4, 34 * scale - 22)
+                ) {
+
+                    Text(
+                        verbatim: language.text(
+                            "صليتها",
+                            "I've prayed"
+                        )
+                    )
+                    .font(
+                        language.isEnglish
+                            ? .system(
+                                size: textSize(13),
+                                weight: .semibold
+                            )
+                            : .custom(
                                 "GeezaPro-Bold",
                                 fixedSize: textSize(15)
                             )
-                        )
-                        .foregroundStyle(
-                            .black.opacity(0.8)
-                        )
-                        .padding(.horizontal, stacked ? 16 : 0)
-                        .padding(.vertical, stacked ? 6 : 0)
-                        .frame(
-                            minWidth: 76 * scale,
-                            minHeight: 34 * scale
-                        )
-                        .background(
-                            .white.opacity(0.82),
-                            in: Capsule()
-                        )
+                    )
+                    .foregroundStyle(
+                        .black.opacity(0.8)
+                    )
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                    .padding(
+                        .horizontal,
+                        stacked ? 16 : 0
+                    )
+                    .padding(
+                        .vertical,
+                        stacked ? 6 : 0
+                    )
+                    .frame(
+                        minWidth: (
+                            language.isEnglish ? 84 : 76
+                        ) * scale,
+                        minHeight: 34 * scale
+                    )
+                    .background(
+                        .white.opacity(0.82),
+                        in: Capsule()
+                    )
 
-                    Text("؟")
-                        .font(
-                            .system(
-                                size: 16 * scale,
-                                weight: .semibold
-                            )
+                    Text(
+                        verbatim: language.text(
+                            "؟",
+                            "?"
                         )
-                        .foregroundStyle(gold)
-                        .frame(
-                            width: diameter,
-                            height: diameter
+                    )
+                    .font(
+                        .system(
+                            size: 16 * scale,
+                            weight: .semibold
                         )
-                        .overlay(
+                    )
+                    .foregroundStyle(gold)
+                    .frame(
+                        width: diameter,
+                        height: diameter
+                    )
+                    .overlay(
 
-                            Circle()
-                                .strokeBorder(
-                                    gold,
-                                    style: StrokeStyle(
-                                        lineWidth: 2.3 * scale,
-                                        dash: [
-                                            5 * scale,
-                                            5 * scale
-                                        ]
-                                    )
+                        Circle()
+                            .strokeBorder(
+                                gold,
+                                style: StrokeStyle(
+                                    lineWidth: 2.3 * scale,
+                                    dash: [
+                                        5 * scale,
+                                        5 * scale
+                                    ]
                                 )
-                        )
-                        .frame(
-                            width: target,
-                            height: target
-                        )
+                            )
+                    )
+                    .frame(
+                        width: target,
+                        height: target
+                    )
                 }
-
                 .contentShape(Rectangle())
             }
-
             .buttonStyle(.plain)
+            .tutorialTarget(.prayerConfirmation)
+            .transition(
+                .opacity.combined(
+                    with: .scale(scale: 0.95)
+                )
+            )
 
-        // MARK: - Confirmed Prayer
+        // MARK: Confirmed Prayer
 
         case .confirmed:
 
-            Button(action: action) {
+            Button {
+
+                handleAction()
+
+            } label: {
 
                 Image(systemName: "checkmark")
                     .font(
@@ -615,8 +817,13 @@ struct PrayerCard: View {
                     )
                     .contentShape(Rectangle())
             }
-
             .buttonStyle(.plain)
+            .tutorialTarget(.prayerRemoval)
+            .transition(
+                .opacity.combined(
+                    with: .scale(scale: 0.85)
+                )
+            )
         }
     }
 }
@@ -688,7 +895,6 @@ struct PrayerCard: View {
         ) {}
         .frame(width: 356)
     }
-    .environment(\.layoutDirection, .rightToLeft)
 }
 
 #Preview("Largest Text") {
@@ -733,7 +939,6 @@ struct PrayerCard: View {
             .frame(width: 356)
         }
     }
-    .environment(\.layoutDirection, .rightToLeft)
     .dynamicTypeSize(.accessibility5)
 }
 
@@ -751,7 +956,23 @@ struct PrayerCard: View {
         ) {}
         .frame(width: 356)
     }
-    .environment(\.layoutDirection, .rightToLeft)
+}
+
+#Preview("Tutorial Practice") {
+
+    ZStack {
+
+        SkyBackground(palette: .dhuhr)
+
+        PrayerCard(
+            name: "الفجر",
+            time: "٥:١٥ ص",
+            state: .unconfirmed,
+            scale: 0.9,
+            tutorialPreviewConfirmed: true
+        ) {}
+        .frame(width: 356)
+    }
 }
 
 #endif
