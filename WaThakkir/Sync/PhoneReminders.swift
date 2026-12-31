@@ -23,11 +23,9 @@ enum PhoneReminders {
 
     private static let startCategory = "PHONE_START"
 
-    /// The adhan, played when the prayer time starts. Add the file to the
-    /// WaThakkir folder with this name. It must be shorter than 30 seconds
-    /// (iOS plays the default sound for longer ones), in a caf made with:
-    /// afconvert adhan.mp3 adhan.caf -d ima4 -f caff
-    /// Without the file, the default sound is used.
+    /// The adhan, played when the prayer time starts (Sync/adhan.caf).
+    /// To replace it, keep the name and stay under 30 seconds, or iOS plays
+    /// the default sound: afconvert adhan.mp3 adhan.caf -d ima4 -f caff
     private static let adhanFile = "adhan.caf"
 
     private static var adhanSound: UNNotificationSound {
