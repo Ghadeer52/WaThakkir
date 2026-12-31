@@ -4,7 +4,7 @@
 //
 //  Sends the watch the prayer times of the coming days and the reminder interval,
 //  and keeps the iPhone's own reminders up to date.
-//  "Prayed" ✓ syncs in both directions. Removing a ✓ is not synced yet.
+//  Adding or removing a "prayed" ✓ syncs in both directions (see SyncState).
 //
 //  Uses SyncMessages.swift and PrayerStatus.swift from the watch folder.
 //  Both must be members of the WaThakkir (iPhone) target too.
@@ -61,9 +61,16 @@ final class PhoneSync: NSObject {
     @ObservationIgnored
     private var started = false
 
-    /// ✓ saved before the connection was ready. Sent once it is.
+    private var lastSentState: SyncState?
+
+    /// Every ✓ both sides agree on. Saved, so nothing is lost
+    /// if the app closes before sending.
     @ObservationIgnored
-    private var waiting: [SyncRecord] = []
+    private var state = SyncState.load()
+
+    /// Changed since the last send to the watch.
+    @ObservationIgnored
+    private var stateNeedsSend = false
 
     // MARK: - Saudi Calendar
 
@@ -241,8 +248,9 @@ final class PhoneSync: NSObject {
         // Send settings and prayer times to Watch
 
         guard watchReady,
-              settings != lastSent,
-              let data = SyncCoding.encode(settings)
+              settings != lastSent || state != lastSentState,
+              let data = SyncCoding.encode(settings),
+              let stateData = SyncCoding.encode(state)
         else {
             return
         }
@@ -250,10 +258,15 @@ final class PhoneSync: NSObject {
         do {
 
             try WCSession.default.updateApplicationContext(
-                [SyncKey.settings: data]
+                [
+                    SyncKey.settings: data,
+                    SyncKey.state: stateData
+                ]
             )
 
             lastSent = settings
+
+            lastSentState = state
 
             log.info(
                 "Sent \(settings.days.count) days to the watch"
@@ -277,83 +290,127 @@ final class PhoneSync: NSObject {
             return
         }
 
-        // Stop this prayer's reminders
-
-        PhoneReminders.cancel(entry.id)
-
-        sendSoon()
-
-        let record = SyncRecord(
-
-            day: DayKey.of(
-                entry.time,
-                calendar: saudi
-            ),
-
-            prayer: entry.prayer,
-
-            status: .completed(
+        changedOnPhone(
+            entry,
+            to: .completed(
                 at: .now,
                 source: .fromPhone
             )
         )
 
-        send(record)
+        // Stop this prayer's reminders
+
+        keepAlive {
+
+            await PhoneReminders.cancel(entry.id)
+        }
     }
 
-    // MARK: - Send a ✓ to the Watch
+    // MARK: - Confirmation Removed on iPhone
 
-    private func send(
-        _ record: SyncRecord
+    func removedOnPhone(
+        _ entry: PrayerEntry
     ) {
 
-        guard WCSession.isSupported() else {
-            return
-        }
+        changedOnPhone(
+            entry,
+            to: .pending
+        )
+    }
+
+    private func changedOnPhone(
+        _ entry: PrayerEntry,
+        to status: PrayerStatus
+    ) {
+
+        state.set(
+            SyncRecord(
+
+                day: DayKey.of(
+                    entry.time,
+                    calendar: saudi
+                ),
+
+                prayer: entry.prayer,
+
+                status: status
+            )
+        )
+
+        state.save()
+
+        stateNeedsSend = true
+
+        sendState()
+
+        sendSoon()
+    }
+
+    // MARK: - Send the ✓ State to the Watch
+
+    private func sendState() {
 
         // Tapped right after launch, or from a notification:
-        // keep it until the connection is ready.
+        // sent once the connection is ready.
 
-        guard WCSession.default.activationState == .activated else {
-
-            waiting.append(record)
-
-            return
-        }
-
-        guard watchReady,
-              let data = SyncCoding.encode(record)
+        guard stateNeedsSend,
+              watchReady,
+              let data = SyncCoding.encode(state)
         else {
             return
         }
 
-        // Queued by the system until the watch can be reached.
+        stateNeedsSend = false
 
-        WCSession.default.transferUserInfo(
-            [SyncKey.record: data]
-        )
+        let session = WCSession.default
+
+        let message = [SyncKey.state: data]
+
+        // Right away while the watch app is running, as in a session.
+
+        if session.isReachable {
+
+            session.sendMessage(
+                message,
+                replyHandler: nil,
+                errorHandler: nil
+            )
+        }
+
+        // Also queued by the system until the watch can be reached.
+        // Receiving it twice is harmless.
+
+        session.transferUserInfo(message)
     }
 
-    private func sendWaiting() {
+    // MARK: - Background Time
 
-        let records = waiting
+    /// Asks iOS not to suspend the app until this short work is done.
+    private func keepAlive(
+        _ work: @escaping @MainActor () async -> Void
+    ) {
 
-        waiting.removeAll()
+        let task = UIApplication.shared
+            .beginBackgroundTask()
 
-        for record in records {
+        Task { @MainActor in
 
-            send(record)
+            await work()
+
+            UIApplication.shared.endBackgroundTask(task)
         }
     }
 
     // MARK: - Prayer Confirmed From Notification
 
     func confirmFromNotification(
-        _ prayer: Prayer,
+        _ prayerNumber: Int,
         start: Date
-    ) {
+    ) async {
 
-        guard start <= Date.now else {
+        guard let prayer = Prayer(rawValue: prayerNumber),
+              start <= Date.now
+        else {
             return
         }
 
@@ -382,66 +439,128 @@ final class PhoneSync: NSObject {
         )
 
         prayedOnPhone(entry)
+
+        await PhoneReminders.cancel(entry.id)
+
+        // The app may have just been launched for this answer:
+        // give the connection up to 3 seconds to be ready.
+
+        for _ in 0..<30 {
+
+            guard WCSession.isSupported(),
+                  WCSession.default.activationState != .activated
+            else {
+                break
+            }
+
+            try? await Task.sleep(
+                for: .milliseconds(100)
+            )
+        }
+
+        sendState()
     }
 
-    // MARK: - Prayer Confirmed From Watch
+    // MARK: - State Received From Watch
 
     fileprivate func received(
-        _ record: SyncRecord
+        _ data: Data
     ) {
 
-        guard case .completed(let at, _) = record.status,
+        guard let incoming = SyncCoding.decode(
+            SyncState.self,
+            from: data
+        ) else {
+            return
+        }
 
-              at <= Date.now,
+        let changed = state.merge(incoming)
 
-              let key = PhoneReminders.key(
-                record.prayer,
-                dayKey: record.day
-              )
-
+        guard !changed.records.isEmpty
+                || !changed.handled.isEmpty
         else {
             return
         }
 
-        let entry = PrayerEntry(
-            id: key,
-            prayer: record.prayer,
-            time: at
-        )
+        state.save()
 
         var prayerLog = PrayerLog()
 
-        prayerLog.confirm(
-            entry,
-            at: .now
-        )
+        var quiet: [String] = []
+
+        for record in changed.records {
+
+            guard let key = PhoneReminders.key(
+                record.prayer,
+                dayKey: record.day
+            ) else {
+                continue
+            }
+
+            switch record.status {
+
+            case .completed(let at, _):
+
+                // The watch's clock can be a moment ahead,
+                // and a ✓ must never be dropped for that.
+
+                let now = Date.now
+
+                prayerLog.confirm(
+                    PrayerEntry(
+                        id: key,
+                        prayer: record.prayer,
+                        time: min(at, now)
+                    ),
+                    at: now
+                )
+
+                quiet.append(key)
+
+            case .pending:
+
+                prayerLog.remove(
+                    PrayerEntry(
+                        id: key,
+                        prayer: record.prayer,
+                        time: .now
+                    )
+                )
+
+            case .notConfirmed:
+
+                break
+            }
+        }
+
+        // Answered on the watch: it reminds from here
+
+        for handled in changed.handled {
+
+            guard let key = PhoneReminders.key(
+                handled.prayer,
+                dayKey: handled.day
+            ) else {
+                continue
+            }
+
+            PhoneReminders.markHandled(key)
+
+            quiet.append(key)
+        }
 
         NotificationCenter.default.post(
             name: .prayerLogChanged,
             object: nil
         )
 
-        PhoneReminders.cancel(key)
+        keepAlive {
 
-        sendSoon()
-    }
+            for key in quiet {
 
-    // MARK: - Prayer Handled by Watch
-
-    fileprivate func received(
-        _ handled: SyncHandled
-    ) {
-
-        guard let key = PhoneReminders.key(
-            handled.prayer,
-            dayKey: handled.day
-        ) else {
-            return
+                await PhoneReminders.cancel(key)
+            }
         }
-
-        PhoneReminders.markHandled(key)
-
-        PhoneReminders.cancel(key)
 
         sendSoon()
     }
@@ -789,11 +908,21 @@ extension PhoneSync: WCSessionDelegate {
             return
         }
 
+        // What the watch sent while the app was closed
+
+        let stateData = session
+            .receivedApplicationContext[SyncKey.state] as? Data
+
         Task { @MainActor in
 
             PhoneSync.shared.refreshState()
 
-            PhoneSync.shared.sendWaiting()
+            if let stateData {
+
+                PhoneSync.shared.received(stateData)
+            }
+
+            PhoneSync.shared.sendState()
 
             PhoneSync.shared.sendSoon()
         }
@@ -801,39 +930,53 @@ extension PhoneSync: WCSessionDelegate {
 
     // MARK: Receive Watch Data
 
+    // The same state can come in three ways, see SyncMessages
+
+    nonisolated func session(
+        _ session: WCSession,
+        didReceiveMessage message: [String: Any]
+    ) {
+
+        guard let data = message[SyncKey.state] as? Data else {
+            return
+        }
+
+        Task { @MainActor in
+
+            PhoneSync.shared.received(data)
+        }
+    }
+
     nonisolated func session(
         _ session: WCSession,
         didReceiveUserInfo userInfo: [String: Any]
     ) {
 
-        let payload = userInfo.compactMapValues {
-
-            $0 as? Data
+        guard let data = userInfo[SyncKey.state] as? Data else {
+            return
         }
 
         Task { @MainActor in
 
-            if let recordData = payload[SyncKey.record],
-
-               let record = SyncCoding.decode(
-                    SyncRecord.self,
-                    from: recordData
-               ) {
-
-                PhoneSync.shared.received(record)
-            }
-
-            if let handledData = payload[SyncKey.handled],
-
-               let handled = SyncCoding.decode(
-                    SyncHandled.self,
-                    from: handledData
-               ) {
-
-                PhoneSync.shared.received(handled)
-            }
+            PhoneSync.shared.received(data)
         }
     }
+
+    nonisolated func session(
+        _ session: WCSession,
+        didReceiveApplicationContext applicationContext: [String: Any]
+    ) {
+
+        guard let data = applicationContext[SyncKey.state] as? Data else {
+            return
+        }
+
+        Task { @MainActor in
+
+            PhoneSync.shared.received(data)
+        }
+    }
+
     // MARK: Reachability Changes
 
     nonisolated func sessionReachabilityDidChange(

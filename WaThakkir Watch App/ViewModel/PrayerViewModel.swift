@@ -31,7 +31,8 @@ final class PrayerViewModel {
  
     let session = PrayerSessionManager()
  
-    var onHandled: ((Prayer) -> Void)?    // 🐝
+    /// He answered this prayer on the watch, so the iPhone stops reminding him (WatchSync).
+    var onHandled: ((Prayer) -> Void)?
     private(set) var activePrayer: Prayer?
  
     // MARK: - Inside
@@ -62,7 +63,7 @@ final class PrayerViewModel {
  
     /// Call when the app appears, every minute, and from background refresh.
     func tick(now: Date = .now) {
-        let isNewDay = day.map { !Calendar.current.isDate($0, inSameDayAs: now) } ?? true
+        let isNewDay = day.map { DayKey.of($0) != DayKey.of(now) } ?? true
         if isNewDay {
             // Yesterday's open prayers (Isha) become "not confirmed" before the new day starts.
             for prayer in Prayer.allCases { send(.nextPrayerStarted(now), to: prayer, now: now) }
@@ -142,7 +143,7 @@ final class PrayerViewModel {
         }
 
         // Tomorrow's Fajr adhan too, in case the app isn't opened after Isha (61 in all, under 64).
-        if let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: now),
+        if let tomorrow = DayKey.calendar.date(byAdding: .day, value: 1, to: now),
            let fajr = store.times(for: tomorrow)?.windowStart(.fajr), fajr > now {
             PrayerNotifications.scheduleStart(for: .fajr, at: fajr, day: tomorrow)
         }
@@ -160,7 +161,7 @@ final class PrayerViewModel {
         // Outside the 30-minute window nothing starts, so the iPhone keeps its reminders.
         let starts = canStartSession(prayer)
         send(.tappedStart(.now), to: prayer)
-        if starts { onHandled?(prayer) }    // 🐝
+        if starts { answered(prayer) }
     }
 
     /// Whether "بصلي" is offered now: only in the first 30 minutes after the adhan.
@@ -170,7 +171,7 @@ final class PrayerViewModel {
 
     func remindLater(_ prayer: Prayer) {
         send(.remindLater(.now), to: prayer)
-        onHandled?(prayer)    // 🐝
+        answered(prayer)
         reminderNotice = ReminderNotice(prayer: prayer, minutes: Int(store.reminderInterval() / 60))
         updateScreen(.now)
     }
@@ -183,6 +184,24 @@ final class PrayerViewModel {
     /// "Yes" or "no" on any "did you pray?" screen.
     func answer(_ yes: Bool, for prayer: Prayer) {
         send(.answer(yes: yes, .now), to: prayer)
+        // "No" is "remind me later": the watch reminds him, so the iPhone doesn't too.
+        if !yes { answered(prayer) }
+    }
+
+    /// Clears the notification he answered, here and on the iPhone.
+    private func answered(_ prayer: Prayer) {
+        PrayerNotifications.removeDelivered(prayer, day: day ?? .now)
+        onHandled?(prayer)
+    }
+
+    /// "بصلي" on the notification: watchOS refuses a session until the app is really on screen.
+    private func startWhenActive(_ prayer: Prayer) {
+        Task { @MainActor in
+            for _ in 0..<30 where WKApplication.shared().applicationState != .active {
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+            tapStart(prayer)
+        }
     }
  
     /// Tapped a prayer on the home screen.
@@ -203,9 +222,30 @@ final class PrayerViewModel {
  
     // MARK: - From outside
  
-    /// A ✓ saved on the iPhone arrived (WatchSync).
-    func savedOnPhone(_ prayer: Prayer, at date: Date) {
-        send(.savedOnPhone(date), to: prayer)
+    /// A ✓ was added or removed on the iPhone (WatchSync). It's already in the store.
+    func changedOnPhone(_ prayer: Prayer, to status: PrayerStatus, now: Date = .now) {
+        if status.isCompleted { PrayerNotifications.cancel(prayer, day: now) }
+
+        // Woken in the background with no day set up yet: build it from the store.
+        guard flows[prayer] != nil, let day, DayKey.of(day) == DayKey.of(now) else {
+            tick(now: now)
+            return
+        }
+        switch status {
+        case .completed(let at, _):
+            send(.savedOnPhone(at), to: prayer, now: now)
+        case .pending:
+            if justFinished == prayer { justFinished = nil }
+            send(.removedOnPhone(now), to: prayer, now: now)
+        case .notConfirmed:
+            break
+        }
+    }
+
+    /// Whether a reminder about this prayer is still useful.
+    func shouldShowReminder(_ prayer: Prayer) -> Bool {
+        guard let flow = flows[prayer] else { return true }
+        return !flow.inSession && !flow.isFinal
     }
  
     /// New settings or times from the iPhone (WatchSync).
@@ -252,6 +292,11 @@ final class PrayerViewModel {
         case .open:  break   // tick() already shows the right screen
         case .yes:   answer(true, for: prayer)
         case .no:    answer(false, for: prayer)
+        case .start: startWhenActive(prayer)
+        case .later:
+            // No "I'll remind you" screen: the app isn't open.
+            send(.remindLater(.now), to: prayer)
+            answered(prayer)
         }
     }
  

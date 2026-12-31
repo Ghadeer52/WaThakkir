@@ -269,18 +269,12 @@ final class AppNotifications: NSObject,
             return
         }
 
-        await MainActor.run {
+        // Returning lets iOS suspend the app, so wait until the
+        // reminders are cancelled and the watch was told.
 
-            guard let prayer = Prayer(
-                rawValue: raw
-            ) else {
-                return
-            }
-
-            PhoneSync.shared.confirmFromNotification(
-                prayer,
-                start: date
-            )
-        }
+        await PhoneSync.shared.confirmFromNotification(
+            raw,
+            start: date
+        )
     }
 }

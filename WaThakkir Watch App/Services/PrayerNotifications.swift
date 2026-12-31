@@ -15,9 +15,14 @@ enum PrayerNotifications {
         case open = "OPEN"
         case yes = "YES"
         case no = "NO"
+
+        /// On the adhan: "بصلي" opens the app and starts the session.
+        case start = "START"
+        case later = "LATER"
     }
 
     private static let askCategory = "PRAYER_ASK"
+    private static let startCategory = "PRAYER_START"
 
     // MARK: - Setup (once, at launch)
 
@@ -30,7 +35,17 @@ enum PrayerNotifications {
             ],
             intentIdentifiers: [])
 
-        UNUserNotificationCenter.current().setNotificationCategories([ask])
+        // A session can only start with the app on screen, so "بصلي" opens it.
+        let start = UNNotificationCategory(
+            identifier: startCategory,
+            actions: [
+                UNNotificationAction(identifier: Action.start.rawValue, title: String(localized: "بصلي"),
+                                     options: .foreground),
+                UNNotificationAction(identifier: Action.later.rawValue, title: String(localized: "ذكرني لاحقاً")),
+            ],
+            intentIdentifiers: [])
+
+        UNUserNotificationCenter.current().setNotificationCategories([ask, start])
     }
 
     /// Without this, no notification is ever shown.
@@ -41,9 +56,10 @@ enum PrayerNotifications {
 
     // MARK: - Schedule and cancel
 
-    /// The adhan. No buttons: tapping it opens the app on "بصلي / ذكرني لاحقًا".
+    /// The adhan, with "بصلي" and "ذكرني لاحقاً". watchOS has no custom notification sounds,
+    /// so the adhan itself is played by the iPhone (PhoneReminders).
     static func scheduleStart(for prayer: Prayer, at date: Date, day: Date) {
-        add(id(prayer, .start, day), prayerTimeContent(prayer), at: date)
+        add(id(prayer, .start, day), prayerTimeContent(prayer), at: date, day: day)
     }
 
     /// Most reminders per prayer: 5 x (adhan + 11) = 60, under the 64 watchOS keeps.
@@ -54,7 +70,7 @@ enum PrayerNotifications {
         // Only waiting ones: a reminder already on screen stays until he answers.
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: askIDs(prayer, day))
         for (index, item) in plan.prefix(maxAsks).enumerated() {
-            add("\(id(prayer, .ask, day))-\(index)", content(for: item.reason, prayer), at: item.date)
+            add("\(id(prayer, .ask, day))-\(index)", content(for: item.reason, prayer), at: item.date, day: day)
         }
     }
 
@@ -65,6 +81,12 @@ enum PrayerNotifications {
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: ids)
         center.removeDeliveredNotifications(withIdentifiers: ids)
+    }
+
+    /// He answered: what is still on screen about this prayer goes away.
+    static func removeDelivered(_ prayer: Prayer, day: Date) {
+        UNUserNotificationCenter.current().removeDeliveredNotifications(
+            withIdentifiers: askIDs(prayer, day) + [id(prayer, .start, day)])
     }
 
     /// Clears every waiting notification: yesterday's, and ids from older versions.
@@ -88,6 +110,7 @@ enum PrayerNotifications {
     private static func prayerTimeContent(_ prayer: Prayer) -> UNMutableNotificationContent {
         let content = baseContent(prayer)
         content.title = String(localized: "حان وقت صلاة \(prayer.arabicName)")
+        content.categoryIdentifier = startCategory
         return content
     }
 
@@ -117,7 +140,8 @@ enum PrayerNotifications {
         "\(kind.rawValue)-\(prayer.rawValue)-\(DayKey.of(day))"
     }
 
-    private static func add(_ id: String, _ content: UNNotificationContent, at date: Date) {
+    private static func add(_ id: String, _ content: UNMutableNotificationContent, at date: Date, day: Date) {
+        content.userInfo["day"] = DayKey.of(day)
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, date.timeIntervalSinceNow), repeats: false)
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
     }
@@ -130,6 +154,12 @@ enum PrayerNotifications {
 final class NotificationActions: NSObject, UNUserNotificationCenterDelegate {
 
     var onAction: ((PrayerNotifications.Action, Prayer) -> Void)?
+
+    /// Waits until the answer reached the iPhone (WatchSync), before watchOS may suspend the app.
+    var settle: (@MainActor () async -> Void)?
+
+    /// False while he is in a session or after he prayed: a leftover reminder isn't shown.
+    var shouldShow: ((Prayer) -> Bool)?
 
     override init() {
         super.init()
@@ -146,15 +176,31 @@ final class NotificationActions: NSObject, UNUserNotificationCenterDelegate {
         if let action,
            let number = info["prayer"] as? Int,
            let prayer = Prayer(rawValue: number) {
-            DispatchQueue.main.async { self.onAction?(action, prayer) }
+            let sentOn = info["day"] as? String
+            Task { @MainActor in
+                // An answer to yesterday's reminder must not count for today's prayer.
+                if action == .open || sentOn == nil || sentOn == DayKey.of(.now) {
+                    self.onAction?(action, prayer)
+                }
+                // Only now: calling this earlier lets watchOS suspend the app
+                // before the "yes" is saved, and the reminders keep coming.
+                // "بصلي" opens the app, so it must not wait.
+                if action != .start { await self.settle?() }
+                completionHandler()
+            }
+        } else {
+            completionHandler()
         }
-        completionHandler()
     }
 
-    /// Shows the notification while the app is open too.
+    /// Shows the notification while the app is open too, unless it's no longer needed.
     func userNotificationCenter(_ center: UNUserNotificationCenter,
                                 willPresent notification: UNNotification,
                                 withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
-        completionHandler([.banner, .sound])
+        let prayer = (notification.request.content.userInfo["prayer"] as? Int).flatMap(Prayer.init(rawValue:))
+        DispatchQueue.main.async {
+            let show = prayer.map { self.shouldShow?($0) ?? true } ?? true
+            completionHandler(show ? [.banner, .sound] : [])
+        }
     }
 }
