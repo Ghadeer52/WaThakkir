@@ -610,7 +610,7 @@
 				INFOPLIST_FILE = "WaThakkir-Watch-App-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = WaThakkir;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
-				INFOPLIST_KEY_NSMotionUsageDescription = "نستخدم حركة يدك ومشيك أثناء جلسة الصلاة عشان نلاحظ إنك خلصت صلاتك ونسألك. تُعالج على ساعتك فقط.";
+				INFOPLIST_KEY_NSMotionUsageDescription = "WaThakkir uses motion data to detect when you are praying and to tell walking apart from prayer, so it can track your prayers and remind you at the right time.";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = Ghadeer.WaThakkir;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -646,7 +646,7 @@
 				INFOPLIST_FILE = "WaThakkir-Watch-App-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = WaThakkir;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
-				INFOPLIST_KEY_NSMotionUsageDescription = "نستخدم حركة يدك ومشيك أثناء جلسة الصلاة عشان نلاحظ إنك خلصت صلاتك ونسألك. تُعالج على ساعتك فقط.";
+				INFOPLIST_KEY_NSMotionUsageDescription = "WaThakkir uses motion data to detect when you are praying and to tell walking apart from prayer, so it can track your prayers and remind you at the right time.";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = Ghadeer.WaThakkir;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -683,6 +683,7 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.lifestyle";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "نستخدم موقعك لحساب أوقات الصلاة في مدينتك فقط";
+				INFOPLIST_KEY_NSMotionUsageDescription = "WaThakkir uses motion data to detect when you are praying and to tell walking apart from prayer, so it can track your prayers and remind you at the right time.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -721,6 +722,7 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.lifestyle";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "نستخدم موقعك لحساب أوقات الصلاة في مدينتك فقط";
+				INFOPLIST_KEY_NSMotionUsageDescription = "WaThakkir uses motion data to detect when you are praying and to tell walking apart from prayer, so it can track your prayers and remind you at the right time.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
