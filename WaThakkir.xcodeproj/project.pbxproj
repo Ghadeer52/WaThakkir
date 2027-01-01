@@ -9,6 +9,9 @@
 /* Begin PBXBuildFile section */
 		6BF7F42C30D7FA9900F9052A /* WaThakkir Watch App.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 6BF7F42B30D7FA9900F9052A /* WaThakkir Watch App.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		FA8F641B30E549C500F706C9 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = FAEC630330E31F960083C974 /* AppIcon.icon */; };
+		FA8F66D330E7D51600F706C9 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FA8F66D230E7D51600F706C9 /* WidgetKit.framework */; };
+		FA8F66D530E7D51600F706C9 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FA8F66D430E7D51600F706C9 /* SwiftUI.framework */; };
+		FA8F66E030E7D51800F706C9 /* WaThakkirWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = FA8F66D030E7D51600F706C9 /* WaThakkirWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		FAEC630430E31F960083C974 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = FAEC630330E31F960083C974 /* AppIcon.icon */; };
 /* End PBXBuildFile section */
 
@@ -48,6 +51,13 @@
 			remoteGlobalIDString = 6BF7F42A30D7FA9900F9052A;
 			remoteInfo = "WaThakkir Watch App";
 		};
+		FA8F66DE30E7D51800F706C9 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 000000000000000000000000 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = FA8F66CF30E7D51600F706C9;
+			remoteInfo = WaThakkirWidgetExtension;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -60,6 +70,15 @@
 			);
 			name = "Embed Watch Content";
 		};
+		FA8F66E130E7D51800F706C9 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			dstPath = "";
+			dstSubfolder = PlugIns;
+			files = (
+				FA8F66E030E7D51800F706C9 /* WaThakkirWidgetExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
@@ -70,10 +89,21 @@
 		6BF7F43A30D7FA9A00F9052A /* WaThakkir Watch AppTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "WaThakkir Watch AppTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		6BF7F44430D7FA9A00F9052A /* WaThakkir Watch AppUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "WaThakkir Watch AppUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		6BF7F56730E136CE00F9052A /* WaThakkir-Watch-App-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "WaThakkir-Watch-App-Info.plist"; sourceTree = "<group>"; };
+		FA8F66D030E7D51600F706C9 /* WaThakkirWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = WaThakkirWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		FA8F66D230E7D51600F706C9 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
+		FA8F66D430E7D51600F706C9 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
+		FA8F66E730E7D67F00F706C9 /* WaThakkirWidgetExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = WaThakkirWidgetExtension.entitlements; sourceTree = "<group>"; };
 		FAEC630330E31F960083C974 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AppIcon.icon; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		FA8F66E530E7D51800F706C9 /* Exceptions for "WaThakkirWidget" folder in "WaThakkirWidgetExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = FA8F66CF30E7D51600F706C9 /* WaThakkirWidgetExtension */;
+		};
 		FAEC62F730E2BCC20083C974 /* Exceptions for "WaThakkir Watch App" folder in "WaThakkir" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -118,6 +148,14 @@
 			path = "WaThakkir Watch AppUITests";
 			sourceTree = "<group>";
 		};
+		FA8F66D630E7D51600F706C9 /* WaThakkirWidget */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				FA8F66E530E7D51800F706C9 /* Exceptions for "WaThakkirWidget" folder in "WaThakkirWidgetExtension" target */,
+			);
+			path = WaThakkirWidget;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -151,12 +189,20 @@
 			files = (
 			);
 		};
+		FA8F66CD30E7D51600F706C9 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+				FA8F66D530E7D51600F706C9 /* SwiftUI.framework in Frameworks */,
+				FA8F66D330E7D51600F706C9 /* WidgetKit.framework in Frameworks */,
+			);
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		000000000000000000000001 = {
 			isa = PBXGroup;
 			children = (
+				FA8F66E730E7D67F00F706C9 /* WaThakkirWidgetExtension.entitlements */,
 				6BF7F56730E136CE00F9052A /* WaThakkir-Watch-App-Info.plist */,
 				6BF7F40C30D7FA9700F9052A /* WaThakkir */,
 				6BF7F41A30D7FA9900F9052A /* WaThakkirTests */,
@@ -165,6 +211,8 @@
 				6BF7F43D30D7FA9A00F9052A /* WaThakkir Watch AppTests */,
 				6BF7F44730D7FA9A00F9052A /* WaThakkir Watch AppUITests */,
 				FAEC630330E31F960083C974 /* AppIcon.icon */,
+				FA8F66D630E7D51600F706C9 /* WaThakkirWidget */,
+				FA8F66D130E7D51600F706C9 /* Frameworks */,
 				000000000000000000000020 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -178,8 +226,18 @@
 				6BF7F42B30D7FA9900F9052A /* WaThakkir Watch App.app */,
 				6BF7F43A30D7FA9A00F9052A /* WaThakkir Watch AppTests.xctest */,
 				6BF7F44430D7FA9A00F9052A /* WaThakkir Watch AppUITests.xctest */,
+				FA8F66D030E7D51600F706C9 /* WaThakkirWidgetExtension.appex */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		FA8F66D130E7D51600F706C9 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				FA8F66D230E7D51600F706C9 /* WidgetKit.framework */,
+				FA8F66D430E7D51600F706C9 /* SwiftUI.framework */,
+			);
+			name = Frameworks;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -193,11 +251,13 @@
 				6BF7F40830D7FA9700F9052A /* Frameworks */,
 				6BF7F40930D7FA9700F9052A /* Resources */,
 				6BF7F44D30D7FA9A00F9052A /* Embed Watch Content */,
+				FA8F66E130E7D51800F706C9 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				6BF7F42E30D7FA9900F9052A /* PBXTargetDependency */,
+				FA8F66DF30E7D51800F706C9 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				6BF7F40C30D7FA9700F9052A /* WaThakkir */,
@@ -309,6 +369,24 @@
 			productReference = 6BF7F44430D7FA9A00F9052A /* WaThakkir Watch AppUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		FA8F66CF30E7D51600F706C9 /* WaThakkirWidgetExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FA8F66E430E7D51800F706C9 /* Build configuration list for PBXNativeTarget "WaThakkirWidgetExtension" */;
+			buildPhases = (
+				FA8F66CC30E7D51600F706C9 /* Sources */,
+				FA8F66CD30E7D51600F706C9 /* Frameworks */,
+				FA8F66CE30E7D51600F706C9 /* Resources */,
+			);
+			buildRules = (
+			);
+			fileSystemSynchronizedGroups = (
+				FA8F66D630E7D51600F706C9 /* WaThakkirWidget */,
+			);
+			name = WaThakkirWidgetExtension;
+			productName = WaThakkirWidgetExtension;
+			productReference = FA8F66D030E7D51600F706C9 /* WaThakkirWidgetExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -341,6 +419,9 @@
 						CreatedOnToolsVersion = 27.1;
 						TestTargetID = 6BF7F42A30D7FA9900F9052A;
 					};
+					FA8F66CF30E7D51600F706C9 = {
+						CreatedOnToolsVersion = 27.3;
+					};
 				};
 			};
 			buildConfigurationList = 000000000000000010000000 /* Build configuration list for PBXProject "WaThakkir" */;
@@ -363,6 +444,7 @@
 				6BF7F42A30D7FA9900F9052A /* WaThakkir Watch App */,
 				6BF7F43930D7FA9A00F9052A /* WaThakkir Watch AppTests */,
 				6BF7F44330D7FA9A00F9052A /* WaThakkir Watch AppUITests */,
+				FA8F66CF30E7D51600F706C9 /* WaThakkirWidgetExtension */,
 			);
 		};
 /* End PBXProject section */
@@ -400,6 +482,11 @@
 			files = (
 			);
 		};
+		FA8F66CE30E7D51600F706C9 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -433,6 +520,11 @@
 			files = (
 			);
 		};
+		FA8F66CC30E7D51600F706C9 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -460,6 +552,11 @@
 			isa = PBXTargetDependency;
 			target = 6BF7F42A30D7FA9900F9052A /* WaThakkir Watch App */;
 			targetProxy = 6BF7F44530D7FA9A00F9052A /* PBXContainerItemProxy */;
+		};
+		FA8F66DF30E7D51800F706C9 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = FA8F66CF30E7D51600F706C9 /* WaThakkirWidgetExtension */;
+			targetProxy = FA8F66DE30E7D51800F706C9 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -676,6 +773,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = WaThakkir/WaThakkir.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 7;
 				DEVELOPMENT_TEAM = V7Z2C9VXRN;
@@ -699,6 +797,7 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = Ghadeer.WaThakkir;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
 				SDKROOT = iphoneos;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -715,6 +814,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = WaThakkir/WaThakkir.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 7;
 				DEVELOPMENT_TEAM = V7Z2C9VXRN;
@@ -738,6 +838,7 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = Ghadeer.WaThakkir;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
 				SDKROOT = iphoneos;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -930,6 +1031,75 @@
 			};
 			name = Release;
 		};
+		FA8F66E230E7D51800F706C9 /* Debug configuration for PBXNativeTarget "WaThakkirWidgetExtension" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CODE_SIGN_ENTITLEMENTS = WaThakkirWidgetExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = V7Z2C9VXRN;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = WaThakkirWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = WaThakkirWidget;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 27.3;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = Ghadeer.WaThakkir.WaThakkirWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		FA8F66E330E7D51800F706C9 /* Release configuration for PBXNativeTarget "WaThakkirWidgetExtension" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CODE_SIGN_ENTITLEMENTS = WaThakkirWidgetExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = V7Z2C9VXRN;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = WaThakkirWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = WaThakkirWidget;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 27.3;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = Ghadeer.WaThakkir.WaThakkirWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -986,6 +1156,14 @@
 			buildConfigurations = (
 				6BF7F45B30D7FA9A00F9052A /* Debug configuration for PBXNativeTarget "WaThakkir Watch AppUITests" */,
 				6BF7F45C30D7FA9A00F9052A /* Release configuration for PBXNativeTarget "WaThakkir Watch AppUITests" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		FA8F66E430E7D51800F706C9 /* Build configuration list for PBXNativeTarget "WaThakkirWidgetExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FA8F66E230E7D51800F706C9 /* Debug configuration for PBXNativeTarget "WaThakkirWidgetExtension" */,
+				FA8F66E330E7D51800F706C9 /* Release configuration for PBXNativeTarget "WaThakkirWidgetExtension" */,
 			);
 			defaultConfigurationName = Release;
 		};
