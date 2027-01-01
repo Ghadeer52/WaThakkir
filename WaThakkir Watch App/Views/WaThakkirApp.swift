@@ -38,12 +38,16 @@ struct WaThakkir_Watch_AppApp: App {
             viewModel = PrayerViewModel(store: store)
  
             let sync = WatchSync(store: store)
-            sync.onPrayerFromPhone = { prayer, at in viewModel.savedOnPhone(prayer, at: at) }
+            sync.onPrayerFromPhone = { prayer, status in viewModel.changedOnPhone(prayer, to: status) }
             sync.onSettingsChanged = { viewModel.reloadDay() }
             viewModel.onHandled = { [weak sync] prayer in sync?.sendHandled(prayer) }    // 🐝
+            viewModel.onAdhanStarted = { [weak sync] prayer in sync?.stopAdhanOnPhone(prayer) }
             sync.activate()
             self.sync = sync
+            notificationActions.settle = { [weak sync] in await sync?.settle() }
         }
+
+        notificationActions.shouldShow = { viewModel.shouldShowReminder($0) }
  
         notificationActions.onAction = { action, prayer in
             viewModel.handleNotification(action, prayer: prayer)
@@ -67,6 +71,15 @@ struct WaThakkir_Watch_AppApp: App {
         .backgroundTask(.appRefresh(PrayerViewModel.refreshID)) { _ in
             await MainActor.run { viewModel.tick() }
         }
+        // A ✓ from the iPhone while the app is closed. Without this, watchOS suspends the app
+        // before the ✓ is read, and the watch keeps reminding him.
+        .backgroundTask(.watchConnectivity) {
+            await settleSync()
+        }
+    }
+
+    private func settleSync() async {
+        await sync?.settle()
     }
 }
  

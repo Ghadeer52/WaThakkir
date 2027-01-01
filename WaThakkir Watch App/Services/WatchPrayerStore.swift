@@ -60,7 +60,14 @@ final class WatchPrayerStore: PrayerStore {
     /// A prayer saved on the iPhone. Returns true if it changed anything.
     @discardableResult
     func applyFromPhone(_ message: SyncRecord) -> Bool {
-        write(message)
+        // The ✓ was removed there. MergeRule never lets go of a ✓, so it's cleared here.
+        if message.status == .pending {
+            guard let row = record(message.day, message.prayer) else { return false }
+            row.set(.pending)
+            try? context.save()
+            return true
+        }
+        return write(message)
     }
 
     /// New settings and times from the iPhone. Also deletes days before today.

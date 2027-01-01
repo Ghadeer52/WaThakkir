@@ -161,8 +161,8 @@ struct LongSessionTests {
     @Test func sessionContinuesPastWindow() {
         var flow = asr()
         flow.handle(.tappedStart(at(25)))
-        flow.handle(.askTime(at(35)))                 // in-session ask, as before
-        flow.handle(.answer(yes: false, at(35)))
+        flow.handle(.askTime(at(55)))                 // halfway
+        flow.handle(.answer(yes: false, at(55)))
         #expect(flow.inSession)
         #expect(flow.pendingPlan.isEmpty)             // no notifications during a session
     }
@@ -201,7 +201,7 @@ struct TapSessionTests {
         var flow = session()
         flow.handle(.tappedSession(at(12)))
         flow.handle(.answer(yes: false, at(12)))
-        #expect(flow.phase == .tracking(since: at(5), nextAsk: at(22)))
+        #expect(flow.phase == .tracking(since: at(5), nextAsk: at(35)))
     }
 
     // The model already counted the prayer: keep the time it saw.
@@ -254,7 +254,7 @@ struct WalkingTests {
         var flow = asr()
         flow.handle(.tappedStart(at(5)))
         #expect(flow.handle(.walkingDetected(at(6))).isEmpty)
-        #expect(flow.phase == .tracking(since: at(5), nextAsk: at(15)))
+        #expect(flow.phase == .tracking(since: at(5), nextAsk: at(35)))
     }
 }
 

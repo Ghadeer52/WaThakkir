@@ -24,7 +24,8 @@ enum PrayerPhase: Equatable {
     /// No session. Next reminder at `nextAsk`: "حان وقت" in the window, "did you pray?" after.
     case due(nextAsk: Date, reason: AskReason)
 
-    /// Session running. Asks "did you pray?" at `nextAsk`.
+    /// Session running. Asks "did you pray?" at `nextAsk`: halfway through, once, and only
+    /// if no prayer was detected. `.distantFuture` when that question was already asked.
     case tracking(since: Date, nextAsk: Date)
 
     /// The model saw a prayer end. Wait a little in case he prays more.
@@ -76,6 +77,9 @@ enum PrayerEvent: Equatable {
     case nextPrayerStarted(Date)
 
     case savedOnPhone(Date)
+
+    /// He removed the ✓ on the iPhone (tapped by mistake).
+    case removedOnPhone(Date)
 }
 
 // MARK: - What should happen
@@ -99,13 +103,17 @@ enum PrayerEffect: Equatable {
 
 struct FlowSettings: Equatable {
     /// His choice in the iPhone settings: 5, 10, 15, 30 or 60 minutes.
-    /// Used for every "did you pray?", in and out of a session.
+    /// Used for the reminders outside a session. A session has its own rules.
     var reminderInterval: TimeInterval = 10 * 60
 
     /// Fixed for everyone: it depends on the prayer, not on his preference.
     var graceAfterEnd: TimeInterval = 5 * 60
 
     var sessionLength: TimeInterval = 60 * 60
+
+    /// During a session he may be praying, so we ask only once: halfway, if nothing was detected.
+    var sessionAskAfter: TimeInterval { sessionLength / 2 }
+
     var lastReminderBeforeEnd: TimeInterval = 30 * 60
 
     /// Time after the adhan when "بصلي" is offered. A session started inside it runs to its end.
@@ -156,7 +164,7 @@ struct PrayerFlow {
     var nextAskTime: Date? {
         switch phase {
         case .due(let next, _) where next != .distantFuture: next
-        case .tracking(_, let next): next
+        case .tracking(_, let next) where next != .distantFuture: next
         // "بصلي" goes away when the window closes, even before his interval.
         case .asking(.prayerTime, let until): min(until, sessionWindowEnd)
         case .askingInSession(_, let until), .asking(_, let until): until
@@ -188,6 +196,17 @@ struct PrayerFlow {
         if case .savedOnPhone(let date) = event {
             if case .completed = phase { return [] }
             return complete(at: date, .fromPhone, save: false)
+        }
+
+        // The ✓ was removed on the iPhone: remind him again, or "not confirmed" if the time is over.
+        if case .removedOnPhone(let date) = event {
+            guard case .completed = phase else { return [] }
+            return date < windowEnd ? waitForNextReminder(from: date) : notConfirmed()
+        }
+
+        // "Yes" on a notification still on screen after the time ended counts too.
+        if case .answer(yes: true, let date) = event, case .notConfirmed = phase {
+            return complete(at: date, .confirmedByUser)
         }
 
         // Tapping a "not confirmed" prayer on the home screen asks again,
@@ -246,18 +265,23 @@ struct PrayerFlow {
         // "I'm praying": only inside the session window.
         case (.due, .tappedStart(let date)), (.asking, .tappedStart(let date)):
             guard canStartSession(at: date) else { return [] }
-            phase = .tracking(since: date, nextAsk: afterInterval(date))
+            phase = .tracking(since: date, nextAsk: sessionAsk(since: date, after: date))
             return [.cancelAsk, .startSession]
 
-        // Asks every interval until a prayer is detected or he says yes.
-        case (.tracking(let since, _), .askTime(let date)),
-             (.askingInSession(let since, _), .askTime(let date)):
+        // Half the session passed and no prayer was detected: ask once.
+        // A detected prayer moves the flow to `.grace`, so this never comes in the middle of one.
+        case (.tracking(let since, _), .askTime(let date)):
             phase = .askingInSession(since: since, until: afterInterval(date))
             return [.ask(.duringSession)]
 
+        // No answer: back to the session quietly, without buzzing him again.
+        case (.askingInSession(let since, _), .askTime(let date)):
+            phase = .tracking(since: since, nextAsk: sessionAsk(since: since, after: date))
+            return []
+
         case (.askingInSession(let since, _), .answer(let yes, let date)):
             if yes { return complete(at: date, .confirmedByUser) }
-            phase = .tracking(since: since, nextAsk: afterInterval(date))
+            phase = .tracking(since: since, nextAsk: sessionAsk(since: since, after: date))
             return []
 
         // Tapped the ring: ask now. "Yes" saves and closes the session, "no" keeps it running.
@@ -292,7 +316,7 @@ struct PrayerFlow {
         // ✓ keeps the time the model saw the prayer end.
         case (.confirmingDetection(let at, let since), .answer(let yes, let date)):
             if yes { return complete(at: at, .detectedConfirmed) }
-            phase = .tracking(since: since, nextAsk: afterInterval(date))
+            phase = .tracking(since: since, nextAsk: sessionAsk(since: since, after: date))
             return []
 
         // The hour is over, nothing saved. Reminders come back if he doesn't answer.
@@ -387,6 +411,12 @@ struct PrayerFlow {
 
     private func afterInterval(_ date: Date) -> Date {
         date.addingTimeInterval(settings.reminderInterval)
+    }
+
+    /// The one question of a session that found no prayer, or never if halfway has passed.
+    private func sessionAsk(since start: Date, after date: Date) -> Date {
+        let halfway = start.addingTimeInterval(settings.sessionAskAfter)
+        return date < halfway ? halfway : .distantFuture
     }
 
     private func reminderReason(at date: Date) -> AskReason {

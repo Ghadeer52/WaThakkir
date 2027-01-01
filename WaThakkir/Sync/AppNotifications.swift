@@ -72,6 +72,8 @@ final class AppNotifications: NSObject,
 
         case .authorized, .ephemeral:
 
+            await PhoneAlarms.askIfNeeded()
+
             PhoneSync.shared.sendSoon()
 
             return true
@@ -96,6 +98,8 @@ final class AppNotifications: NSObject,
                 if granted {
 
                     PhoneReminders.register()
+
+                    await PhoneAlarms.askIfNeeded()
 
                     PhoneSync.shared.sendSoon()
                 }
@@ -268,11 +272,7 @@ final class AppNotifications: NSObject,
 
                   let start,
 
-                  start.isFinite,
-
-                  let prayer = Prayer(
-                      rawValue: raw
-                  )
+                  start.isFinite
 
             else {
                 return
@@ -286,8 +286,11 @@ final class AppNotifications: NSObject,
                 return
             }
 
-            PhoneSync.shared.confirmFromNotification(
-                prayer,
+            // Finishing lets iOS suspend the app, so wait until the
+            // reminders are cancelled and the watch was told.
+
+            await PhoneSync.shared.confirmFromNotification(
+                raw,
                 start: date
             )
         }
