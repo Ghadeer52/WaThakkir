@@ -3,11 +3,14 @@ import CoreText
 
 // MARK: - Prayer Header
 
+@MainActor
 struct PrayerHeader: View {
 
     let model: PrayerViewModel
     let compact: Bool
     let onSettings: (() -> Void)?
+
+    private let language = DemoLanguage.shared
 
     // MARK: - Uthmanic Quran Font
 
@@ -38,6 +41,125 @@ struct PrayerHeader: View {
         )
     }()
 
+    // MARK: - Display Date
+
+    private var displayDate: String {
+
+        guard language.isEnglish else {
+            return model.dateText
+        }
+
+        let day = model.tab == .today
+            ? model.schedule.start
+            : model.schedule.previousStart
+
+        let zone = model.schedule.calendar.timeZone
+
+        switch model.calendarType.resolved {
+
+        case .gregorian:
+
+            let formatter = DateFormatter()
+
+            formatter.locale = Locale(
+                identifier: "en_US"
+            )
+
+            formatter.calendar = Calendar(
+                identifier: .gregorian
+            )
+
+            formatter.timeZone = zone
+
+            formatter.dateFormat = "EEEE, d MMMM yyyy"
+
+            return formatter.string(from: day)
+
+        case .hijri:
+
+            return englishHijriDate(
+                model.dateText
+            )
+
+        case .system:
+
+            return model.dateText
+        }
+    }
+
+    // MARK: - English Hijri Date
+
+    private func englishHijriDate(
+        _ value: String
+    ) -> String {
+
+        var result = language.digits(value)
+
+        let translations: [(String, String)] = [
+
+            // Weekdays
+
+            ("الأحد", "Sunday"),
+            ("الاثنين", "Monday"),
+            ("الإثنين", "Monday"),
+            ("الثلاثاء", "Tuesday"),
+            ("الأربعاء", "Wednesday"),
+            ("الخميس", "Thursday"),
+            ("الجمعة", "Friday"),
+            ("السبت", "Saturday"),
+
+            // Hijri Months
+
+            ("محرم", "Muharram"),
+            ("صفر", "Safar"),
+
+            ("ربيع الأول", "Rabi Al-Awwal"),
+            ("ربيع الآخر", "Rabi Al-Thani"),
+            ("ربيع الثاني", "Rabi Al-Thani"),
+
+            ("جمادى الأولى", "Jumada Al-Awwal"),
+            ("جمادى الآخرة", "Jumada Al-Thani"),
+            ("جمادى الثانية", "Jumada Al-Thani"),
+
+            ("رجب", "Rajab"),
+            ("شعبان", "Sha'ban"),
+            ("رمضان", "Ramadan"),
+            ("شوال", "Shawwal"),
+
+            ("ذو القعدة", "Dhul Qi'dah"),
+            ("ذي القعدة", "Dhul Qi'dah"),
+
+            ("ذو الحجة", "Dhul Hijjah"),
+            ("ذي الحجة", "Dhul Hijjah"),
+
+            ("،", ",")
+        ]
+
+        for (arabic, english) in translations {
+
+            result = result.replacingOccurrences(
+                of: arabic,
+                with: english
+            )
+        }
+
+        return result
+    }
+
+    // MARK: - Section Title
+
+    private var sectionTitle: String {
+
+        if language.isEnglish {
+
+            return model.tab == .today
+                ? "Today's Prayers"
+                : "Yesterday's Prayers"
+        }
+
+        return model.tab.title
+    }
+
     // MARK: - Header Layout
 
     var body: some View {
@@ -47,7 +169,7 @@ struct PrayerHeader: View {
             spacing: compact ? 16 : 28
         ) {
 
-            // MARK: - Main Header
+            // MARK: Main Header
 
             VStack(
                 alignment: .leading,
@@ -56,7 +178,7 @@ struct PrayerHeader: View {
 
                 HStack(alignment: .center) {
 
-                    // MARK: - App Title
+                    // MARK: Permanent Arabic App Title
 
                     Text(verbatim: "وَذَكِّرۡ")
                         .font(Self.titleFont)
@@ -64,84 +186,28 @@ struct PrayerHeader: View {
                         .frame(height: 46)
                         .contentShape(Rectangle())
                         .accessibilityLabel("وذكر")
+
                         #if DEBUG
+
                         .contextMenu {
 
-                            // Interactive Demo
-
-                            Button(
-                                "عرض اليوم",
-                                systemImage: "play.rectangle"
-                            ) {
-                                model.openTimeline()
-                            }
-
-                            // Return to Device Time
-
-                            Button("وقت الجهاز") {
-                                model.simulate()
-                            }
-
-                            // Prayer Presets
-
-                            Menu("أوقات الصلاة") {
-
-                                Button("قبل الفجر") {
-                                    model.simulate(4, 58)
-                                }
-
-                                Button("قبل الظهر") {
-                                    model.simulate(11, 30)
-                                }
-
-                                Button("قبل العصر") {
-                                    model.simulate(13, 36)
-                                }
-
-                                Button("قبل المغرب") {
-                                    model.simulate(17, 2)
-                                }
-
-                                Button("قبل العشاء") {
-                                    model.simulate(18, 31)
-                                }
-
-                                Button("بعد العشاء") {
-                                    model.simulate(21, 0)
-                                }
-                            }
-
-                            // Transition Testing
-
-                            Button("الانتقال إلى العصر") {
-
-                                model.simulate(
-                                    14, 30,
-                                    advance: 30
-                                )
-                            }
-
-                            // Midnight Testing
-
-                            Button("منتصف الليل") {
-
-                                model.simulate(
-                                    23, 57,
-                                    advance: 4
-                                )
-                            }
+                            demoMenu
                         }
+
                         #endif
 
                     Spacer()
 
-                    // MARK: - Settings or Demo Clock
+                    // MARK: Settings or Demo Clock
 
                     #if DEBUG
 
                     if model.timeline != nil {
+
                         demoClock
+
                     } else {
+
                         settings
                     }
 
@@ -152,11 +218,13 @@ struct PrayerHeader: View {
                     #endif
                 }
 
-                // MARK: - Hijri Date
+                // MARK: Calendar Date
 
-                Text(model.dateText)
+                Text(verbatim: displayDate)
                     .font(
-                        .custom(
+                        language.isEnglish
+                        ? .system(size: 14)
+                        : .custom(
                             "GeezaPro",
                             size: 14
                         )
@@ -164,9 +232,21 @@ struct PrayerHeader: View {
                     .foregroundStyle(
                         .white.opacity(0.88)
                     )
+                    .environment(
+                        \.layoutDirection,
+                        language.layoutDirection
+                    )
             }
 
-            // MARK: - Prayer Section
+            // Preserve the original header placement
+            // in both Arabic and English.
+
+            .environment(
+                \.layoutDirection,
+                .rightToLeft
+            )
+
+            // MARK: Prayer Section
 
             VStack(
                 alignment: .leading,
@@ -188,24 +268,35 @@ struct PrayerHeader: View {
 
                 // Section Title
 
-                Text(model.tab.title)
+                Text(verbatim: sectionTitle)
                     .font(
-                        .custom(
+                        language.isEnglish
+                        ? .system(
+                            size: 20,
+                            weight: .bold
+                        )
+                        : .custom(
                             "GeezaPro-Bold",
                             size: 20
                         )
                     )
                     .accessibilityAddTraits(.isHeader)
             }
+            .frame(
+                maxWidth: .infinity,
+                alignment: .leading
+            )
+            .environment(
+                \.layoutDirection,
+                language.layoutDirection
+            )
         }
         .foregroundStyle(.white)
         .padding(.horizontal, 24)
         .padding(.top, compact ? 6 : 16)
         .padding(.bottom, compact ? 10 : 18)
-
-        // The header doesn't scroll, so its text stops growing here
-        // to leave room for the prayer cards.
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+        .demoLanguageEnvironment(language)
     }
 
     // MARK: - Settings Icon
@@ -241,14 +332,26 @@ struct PrayerHeader: View {
         if let onSettings {
 
             Button(action: onSettings) {
+
                 settingsIcon
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("الإعدادات")
+            .tutorialTarget(.settings)
+            .accessibilityLabel(
+                Text(
+                    verbatim: language.text(
+                        "الإعدادات",
+                        "Settings"
+                    )
+                )
+            )
             .accessibilityShowsLargeContentViewer {
 
                 Label(
-                    "الإعدادات",
+                    language.text(
+                        "الإعدادات",
+                        "Settings"
+                    ),
                     systemImage: "gearshape"
                 )
             }
@@ -260,7 +363,7 @@ struct PrayerHeader: View {
         }
     }
 
-    // MARK: - Demo Mode
+    // MARK: - Debug Demo
 
     #if DEBUG
 
@@ -271,6 +374,203 @@ struct PrayerHeader: View {
             green: 0.85,
             blue: 0.52
         )
+    }
+
+    // MARK: - Demo Menu
+
+    @ViewBuilder
+    private var demoMenu: some View {
+
+        // Language Selection
+
+        Button {
+
+            language.toggle()
+
+        } label: {
+
+            Label(
+                language.switchTitle,
+                systemImage: "globe"
+            )
+        }
+
+        Divider()
+
+        // Interactive Timeline
+
+        Button {
+
+            model.openTimeline()
+
+        } label: {
+
+            Label(
+                language.text(
+                    "عرض اليوم",
+                    "Play Through Today"
+                ),
+                systemImage: "play.rectangle"
+            )
+        }
+
+        // Return to Device Time
+
+        Button {
+
+            model.simulate()
+
+        } label: {
+
+            Label(
+                language.text(
+                    "وقت الجهاز",
+                    "Device Time"
+                ),
+                systemImage: "clock"
+            )
+        }
+
+        // Prayer Time Presets
+
+        Menu {
+
+            Button {
+
+                model.simulate(4, 58)
+
+            } label: {
+
+                Text(
+                    verbatim: language.text(
+                        "قبل الفجر",
+                        "Before Fajr"
+                    )
+                )
+            }
+
+            Button {
+
+                model.simulate(11, 30)
+
+            } label: {
+
+                Text(
+                    verbatim: language.text(
+                        "قبل الظهر",
+                        "Before Dhuhr"
+                    )
+                )
+            }
+
+            Button {
+
+                model.simulate(13, 36)
+
+            } label: {
+
+                Text(
+                    verbatim: language.text(
+                        "قبل العصر",
+                        "Before Asr"
+                    )
+                )
+            }
+
+            Button {
+
+                model.simulate(17, 2)
+
+            } label: {
+
+                Text(
+                    verbatim: language.text(
+                        "قبل المغرب",
+                        "Before Maghrib"
+                    )
+                )
+            }
+
+            Button {
+
+                model.simulate(18, 31)
+
+            } label: {
+
+                Text(
+                    verbatim: language.text(
+                        "قبل العشاء",
+                        "Before Isha"
+                    )
+                )
+            }
+
+            Button {
+
+                model.simulate(21, 0)
+
+            } label: {
+
+                Text(
+                    verbatim: language.text(
+                        "بعد العشاء",
+                        "After Isha"
+                    )
+                )
+            }
+
+        } label: {
+
+            Label(
+                language.text(
+                    "أوقات الصلاة",
+                    "Prayer Times"
+                ),
+                systemImage: "clock"
+            )
+        }
+
+        Divider()
+
+        // Transition Testing
+
+        Button {
+
+            model.simulate(
+                14, 30,
+                advance: 30
+            )
+
+        } label: {
+
+            Label(
+                language.text(
+                    "الانتقال إلى العصر",
+                    "Transition to Asr"
+                ),
+                systemImage: "sun.max"
+            )
+        }
+
+        // Midnight Testing
+
+        Button {
+
+            model.simulate(
+                23, 57,
+                advance: 4
+            )
+
+        } label: {
+
+            Label(
+                language.text(
+                    "منتصف الليل",
+                    "Midnight"
+                ),
+                systemImage: "moon.stars"
+            )
+        }
     }
 
     // MARK: - Demo Clock
@@ -284,14 +584,23 @@ struct PrayerHeader: View {
                 spacing: 2
             ) {
 
-                Text("عرض تجريبي")
-                    .font(.caption)
-                    .opacity(0.9)
+                Text(
+                    verbatim: language.text(
+                        "عرض تجريبي",
+                        "Demo Mode"
+                    )
+                )
+                .font(.caption)
+                .opacity(0.9)
 
-                Text(model.previewTime)
-                    .font(.headline.monospacedDigit())
-                    .foregroundStyle(gold)
-                    .accessibilityIdentifier("demo.time")
+                Text(
+                    verbatim: language.prayerTime(
+                        model.previewTime
+                    )
+                )
+                .font(.headline.monospacedDigit())
+                .foregroundStyle(gold)
+                .accessibilityIdentifier("demo.time")
             }
             .lineLimit(1)
             .minimumScaleFactor(0.75)
@@ -325,7 +634,12 @@ struct PrayerHeader: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(
-                "إنهاء العرض والعودة إلى وقت الجهاز"
+                Text(
+                    verbatim: language.text(
+                        "إنهاء العرض والعودة إلى وقت الجهاز",
+                        "End demo and return to device time"
+                    )
+                )
             )
             .accessibilityIdentifier("demo.close")
         }
@@ -339,7 +653,7 @@ struct PrayerHeader: View {
 
         HStack(spacing: 0) {
 
-            // MARK: - Previous Prayer
+            // Previous Prayer
 
             Button {
 
@@ -351,10 +665,17 @@ struct PrayerHeader: View {
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
-            .accessibilityLabel("المحطة السابقة")
+            .accessibilityLabel(
+                Text(
+                    verbatim: language.text(
+                        "المحطة السابقة",
+                        "Previous prayer"
+                    )
+                )
+            )
             .accessibilityIdentifier("demo.previous")
 
-            // MARK: - Play and Pause
+            // Play and Pause
 
             Button {
 
@@ -374,13 +695,21 @@ struct PrayerHeader: View {
                 .contentShape(Rectangle())
             }
             .accessibilityLabel(
-                model.isPlaying
-                    ? "إيقاف مؤقت"
-                    : "تشغيل العرض"
+                Text(
+                    verbatim: model.isPlaying
+                        ? language.text(
+                            "إيقاف مؤقت",
+                            "Pause"
+                        )
+                        : language.text(
+                            "تشغيل العرض",
+                            "Play demo"
+                        )
+                )
             )
             .accessibilityIdentifier("demo.play")
 
-            // MARK: - Next Prayer
+            // Next Prayer
 
             Button {
 
@@ -392,39 +721,56 @@ struct PrayerHeader: View {
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
-            .accessibilityLabel("المحطة التالية")
+            .accessibilityLabel(
+                Text(
+                    verbatim: language.text(
+                        "المحطة التالية",
+                        "Next prayer"
+                    )
+                )
+            )
             .accessibilityIdentifier("demo.next")
 
-            // MARK: - Interactive Time Slider
+            // Interactive Timeline
 
             Slider(
                 value: Binding(
-
                     get: {
+
                         model.position
                     },
-
                     set: {
+
                         model.seek(
                             to: ($0 / 60).rounded() * 60
                         )
                     }
                 ),
-
                 in: 0...duration,
-
                 onEditingChanged: { editing in
 
                     if editing && model.isPlaying {
+
                         model.togglePlayback()
                     }
                 }
             )
             .tint(gold)
             .padding(.trailing, 14)
-            .accessibilityLabel("وقت العرض")
+            .accessibilityLabel(
+                Text(
+                    verbatim: language.text(
+                        "وقت العرض",
+                        "Demo time"
+                    )
+                )
+            )
             .accessibilityValue(
-                Text(model.previewTime)
+                Text(
+                    verbatim: language.prayerTime(
+                        model.previewTime
+                    )
+                )
             )
             .accessibilityIdentifier("demo.timeline")
         }

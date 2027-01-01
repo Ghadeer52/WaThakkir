@@ -30,6 +30,7 @@
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "6BF7F40A30D7FA9700F9052A"
                BuildableName = "WaThakkir.app"
+               BlueprintName = "WaThakkir"
                ReferencedContainer = "container:WaThakkir.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>

@@ -2,6 +2,7 @@ import SwiftUI
 
 // MARK: - City Picker View
 
+@MainActor
 struct CityPickerView: View {
 
     @Environment(\.dismiss)
@@ -13,6 +14,10 @@ struct CityPickerView: View {
 
     let onSelect: (PrayerCity) -> Void
 
+    // MARK: - Language
+
+    private let language = DemoLanguage.shared
+
     // MARK: - Colors
 
     private let gold = Color(
@@ -21,25 +26,28 @@ struct CityPickerView: View {
         blue: 0.52
     )
 
+    // MARK: - Language Helper
+
+    private func t(
+        _ arabic: String,
+        _ english: String
+    ) -> String {
+
+        language.text(arabic, english)
+    }
+
     // MARK: - Major Cities
 
     private let majorCityIDs = [
 
         "sa-riyadh",
-
         "sa-jeddah",
-
         "sa-makkah",
-
         "sa-madinah",
-
         "sa-dammam",
-
-        "sa-locality-31", // الخبر
-
-        "sa-locality-5",  // الطائف
-
-        "sa-locality-15"  // أبها
+        "sa-locality-31",
+        "sa-locality-5",
+        "sa-locality-15"
     ]
 
     // MARK: - Major City Results
@@ -55,42 +63,79 @@ struct CityPickerView: View {
         }
     }
 
-    // MARK: - Administrative Regions
+    // MARK: - Saudi Regions
 
     private let regions = [
 
         "منطقة الرياض",
-
         "منطقة مكة المكرمة",
-
         "منطقة المدينة المنورة",
-
         "المنطقة الشرقية",
-
         "منطقة القصيم",
-
         "منطقة عسير",
-
         "منطقة تبوك",
-
         "منطقة حائل",
-
         "منطقة الحدود الشمالية",
-
         "منطقة جازان",
-
         "منطقة نجران",
-
         "منطقة الباحة",
-
         "منطقة الجوف"
     ]
+
+    // MARK: - Search Query
+
+    private var query: String {
+
+        searchText.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+    }
 
     // MARK: - Search Results
 
     private var searchResults: [PrayerCity.Place] {
 
-        PrayerCity.results(for: searchText)
+        let normalizedQuery =
+            PrayerCity.normalized(query)
+
+        guard !normalizedQuery.isEmpty else {
+            return []
+        }
+
+        // Preserve existing Arabic and English
+        // city search behavior.
+
+        let existingResults =
+            PrayerCity.results(for: query)
+
+        let existingIDs = Set(
+            existingResults.map(\.id)
+        )
+
+        // Include English region names.
+
+        let matchingRegions = Set(
+
+            regions.filter { region in
+
+                let englishRegion =
+                    CityDisplay.englishRegion(region)
+
+                return PrayerCity.normalized(
+                    englishRegion
+                )
+                .contains(normalizedQuery)
+            }
+        )
+
+        let additionalResults =
+            PrayerCity.places.filter { place in
+
+                !existingIDs.contains(place.id) &&
+                matchingRegions.contains(place.region)
+            }
+
+        return existingResults + additionalResults
     }
 
     // MARK: - Main Interface
@@ -101,9 +146,7 @@ struct CityPickerView: View {
 
             List {
 
-                if searchText.trimmingCharacters(
-                    in: .whitespacesAndNewlines
-                ).isEmpty {
+                if query.isEmpty {
 
                     // MARK: Major Cities
 
@@ -119,7 +162,12 @@ struct CityPickerView: View {
 
                     } header: {
 
-                        sectionTitle("مدن رئيسية")
+                        sectionTitle(
+                            t(
+                                "مدن رئيسية",
+                                "Major Cities"
+                            )
+                        )
                     }
 
                     // MARK: Browse Regions
@@ -134,11 +182,8 @@ struct CityPickerView: View {
                             NavigationLink {
 
                                 RegionCitiesView(
-
                                     region: region,
-
                                     selectedCityID: selectedCityID
-
                                 ) { city in
 
                                     onSelect(city)
@@ -150,20 +195,28 @@ struct CityPickerView: View {
 
                                 HStack {
 
-                                    Text(region)
-
-                                        .font(.body)
+                                    Text(
+                                        verbatim: CityDisplay.regionName(
+                                            region,
+                                            english: language.isEnglish
+                                        )
+                                    )
+                                    .font(.body)
 
                                     Spacer()
                                 }
-
                                 .padding(.vertical, 5)
                             }
                         }
 
                     } header: {
 
-                        sectionTitle("تصفّح حسب المنطقة")
+                        sectionTitle(
+                            t(
+                                "تصفّح حسب المنطقة",
+                                "Browse by Region"
+                            )
+                        )
                     }
 
                 } else {
@@ -182,64 +235,93 @@ struct CityPickerView: View {
 
                     } header: {
 
-                        sectionTitle("نتائج البحث")
+                        sectionTitle(
+                            t(
+                                "نتائج البحث",
+                                "Search Results"
+                            )
+                        )
                     }
                 }
             }
-
             .listStyle(.insetGrouped)
 
-            .navigationTitle("اختيار المدينة")
+            .navigationTitle(
+                t(
+                    "اختيار المدينة",
+                    "Choose a City"
+                )
+            )
 
             .navigationBarTitleDisplayMode(.inline)
 
-            // MARK: - Search Bar
+            // MARK: Search Bar
 
             .searchable(
-
                 text: $searchText,
-
                 placement: .navigationBarDrawer(
                     displayMode: .always
                 ),
-
-                prompt: "ابحث عن مدينة أو قرية أو منطقة"
+                prompt: Text(
+                    t(
+                        "ابحث عن مدينة أو قرية أو منطقة",
+                        "Search cities, villages or regions"
+                    )
+                )
             )
 
-            // MARK: - Empty Results
+            // MARK: Empty Results
 
             .overlay {
 
                 if PrayerCity.places.isEmpty {
 
-                    ContentUnavailableView(
+                    ContentUnavailableView {
 
-                        "تعذر تحميل المدن",
-
-                        systemImage: "map",
-
-                        description: Text(
-                            "يرجى التحقق من ملف المدن"
+                        Label(
+                            t(
+                                "تعذر تحميل المدن",
+                                "Unable to Load Cities"
+                            ),
+                            systemImage: "map"
                         )
-                    )
 
-                } else if !searchText.isEmpty &&
+                    } description: {
+
+                        Text(
+                            t(
+                                "يرجى التحقق من ملف المدن",
+                                "Please check the city database."
+                            )
+                        )
+                    }
+
+                } else if !query.isEmpty &&
                             searchResults.isEmpty {
 
-                    ContentUnavailableView(
+                    ContentUnavailableView {
 
-                        "لا توجد نتائج",
-
-                        systemImage: "magnifyingglass",
-
-                        description: Text(
-                            "جرّب البحث باسم مدينة أخرى"
+                        Label(
+                            t(
+                                "لا توجد نتائج",
+                                "No Results"
+                            ),
+                            systemImage: "magnifyingglass"
                         )
-                    )
+
+                    } description: {
+
+                        Text(
+                            t(
+                                "جرّب البحث باسم مدينة أخرى",
+                                "Try searching for another city."
+                            )
+                        )
+                    }
                 }
             }
 
-            // MARK: - Close Button
+            // MARK: Close Button
 
             .toolbar {
 
@@ -247,26 +329,27 @@ struct CityPickerView: View {
                     placement: .cancellationAction
                 ) {
 
-                    Button { dismiss() } label: {
+                    Button {
+
+                        dismiss()
+
+                    } label: {
+
                         Image(systemName: "xmark")
                     }
-                    .accessibilityLabel("إغلاق")
+                    .accessibilityLabel(
+                        Text(
+                            t(
+                                "إغلاق",
+                                "Close"
+                            )
+                        )
+                    )
                 }
             }
         }
-
-        .environment(
-            \.layoutDirection,
-            .rightToLeft
-        )
-
-        .environment(
-            \.locale,
-            Locale(identifier: "ar_SA")
-        )
-
+        .demoLanguageEnvironment(language)
         .preferredColorScheme(.dark)
-        
     }
 
     // MARK: - City Row
@@ -291,19 +374,25 @@ struct CityPickerView: View {
                     spacing: 4
                 ) {
 
-                    Text(place.city.nameAr)
-
-                        .font(.body.weight(.medium))
-
-                        .foregroundStyle(.primary)
+                    Text(
+                        verbatim: CityDisplay.cityName(
+                            place.city,
+                            english: language.isEnglish
+                        )
+                    )
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(.primary)
 
                     if showRegion {
 
-                        Text(place.detail)
-
-                            .font(.caption)
-
-                            .foregroundStyle(.secondary)
+                        Text(
+                            verbatim: CityDisplay.detail(
+                                place,
+                                english: language.isEnglish
+                            )
+                        )
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                     }
                 }
 
@@ -312,23 +401,16 @@ struct CityPickerView: View {
                 if selectedCityID == place.id {
 
                     Image(systemName: "checkmark")
-
                         .accessibilityHidden(true)
-
                         .font(.callout.weight(.semibold))
-
                         .foregroundStyle(gold)
                 }
             }
-
             .padding(.vertical, 5)
-
             .contentShape(Rectangle())
         }
-
         .buttonStyle(.plain)
 
-        // The checkmark alone says nothing in VoiceOver.
         .accessibilityAddTraits(
             selectedCityID == place.id
                 ? .isSelected
@@ -339,17 +421,13 @@ struct CityPickerView: View {
     // MARK: - Section Title
 
     private func sectionTitle(
-        _ title: LocalizedStringKey
+        _ title: String
     ) -> some View {
 
-        Text(title)
-
+        Text(verbatim: title)
             .font(.subheadline.weight(.semibold))
-
             .foregroundStyle(gold)
-
             .textCase(nil)
-
             .frame(
                 maxWidth: .infinity,
                 alignment: .leading
@@ -357,8 +435,129 @@ struct CityPickerView: View {
     }
 }
 
+// MARK: - City Display Helpers
+
+private enum CityDisplay {
+
+    // MARK: City Name
+
+    static func cityName(
+        _ city: PrayerCity,
+        english: Bool
+    ) -> String {
+
+        guard english else {
+            return city.nameAr
+        }
+
+        let name = city.nameEn.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+
+        return name.isEmpty
+            ? city.nameAr
+            : name
+    }
+
+    // MARK: Region Name
+
+    static func regionName(
+        _ region: String,
+        english: Bool
+    ) -> String {
+
+        english
+            ? englishRegion(region)
+            : region
+    }
+
+    // MARK: English Region Names
+
+    static func englishRegion(
+        _ region: String
+    ) -> String {
+
+        switch region {
+
+        case "منطقة الرياض":
+
+            return "Riyadh Region"
+
+        case "منطقة مكة المكرمة":
+
+            return "Makkah Region"
+
+        case "منطقة المدينة المنورة":
+
+            return "Madinah Region"
+
+        case "المنطقة الشرقية":
+
+            return "Eastern Province"
+
+        case "منطقة القصيم":
+
+            return "Qassim Region"
+
+        case "منطقة عسير":
+
+            return "Asir Region"
+
+        case "منطقة تبوك":
+
+            return "Tabuk Region"
+
+        case "منطقة حائل":
+
+            return "Hail Region"
+
+        case "منطقة الحدود الشمالية":
+
+            return "Northern Borders Region"
+
+        case "منطقة جازان":
+
+            return "Jazan Region"
+
+        case "منطقة نجران":
+
+            return "Najran Region"
+
+        case "منطقة الباحة":
+
+            return "Al Bahah Region"
+
+        case "منطقة الجوف":
+
+            return "Al Jawf Region"
+
+        default:
+
+            return region
+        }
+    }
+
+    // MARK: City Details
+
+    static func detail(
+        _ place: PrayerCity.Place,
+        english: Bool
+    ) -> String {
+
+        guard english else {
+            return place.detail
+        }
+
+        return place.detail.replacingOccurrences(
+            of: place.region,
+            with: englishRegion(place.region)
+        )
+    }
+}
+
 // MARK: - Region Cities View
 
+@MainActor
 private struct RegionCitiesView: View {
 
     @State private var searchText = ""
@@ -369,6 +568,10 @@ private struct RegionCitiesView: View {
 
     let onSelect: (PrayerCity) -> Void
 
+    // MARK: - Language
+
+    private let language = DemoLanguage.shared
+
     // MARK: - Colors
 
     private let gold = Color(
@@ -376,6 +579,25 @@ private struct RegionCitiesView: View {
         green: 0.85,
         blue: 0.52
     )
+
+    // MARK: - Language Helper
+
+    private func t(
+        _ arabic: String,
+        _ english: String
+    ) -> String {
+
+        language.text(arabic, english)
+    }
+
+    // MARK: - Search Query
+
+    private var query: String {
+
+        searchText.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+    }
 
     // MARK: - Prominent Regional Cities
 
@@ -386,6 +608,7 @@ private struct RegionCitiesView: View {
         case "منطقة الرياض":
 
             return [
+
                 "sa-riyadh",
                 "sa-locality-24"
             ]
@@ -393,6 +616,7 @@ private struct RegionCitiesView: View {
         case "منطقة مكة المكرمة":
 
             return [
+
                 "sa-makkah",
                 "sa-jeddah",
                 "sa-locality-5"
@@ -401,12 +625,14 @@ private struct RegionCitiesView: View {
         case "منطقة المدينة المنورة":
 
             return [
+
                 "sa-madinah"
             ]
 
         case "المنطقة الشرقية":
 
             return [
+
                 "sa-dammam",
                 "sa-locality-31",
                 "sa-locality-12",
@@ -416,12 +642,14 @@ private struct RegionCitiesView: View {
         case "منطقة القصيم":
 
             return [
+
                 "sa-locality-11"
             ]
 
         case "منطقة عسير":
 
             return [
+
                 "sa-locality-15",
                 "sa-locality-62"
             ]
@@ -429,42 +657,49 @@ private struct RegionCitiesView: View {
         case "منطقة تبوك":
 
             return [
+
                 "sa-locality-1"
             ]
 
         case "منطقة حائل":
 
             return [
+
                 "sa-locality-10"
             ]
 
         case "منطقة الحدود الشمالية":
 
             return [
+
                 "sa-locality-2213"
             ]
 
         case "منطقة جازان":
 
             return [
+
                 "sa-locality-17"
             ]
 
         case "منطقة نجران":
 
             return [
+
                 "sa-locality-3417"
             ]
 
         case "منطقة الباحة":
 
             return [
+
                 "sa-locality-1542"
             ]
 
         case "منطقة الجوف":
 
             return [
+
                 "sa-locality-2237"
             ]
 
@@ -474,31 +709,59 @@ private struct RegionCitiesView: View {
         }
     }
 
-    // MARK: - Region Cities
+    // MARK: - Regional Cities
 
     private var cities: [PrayerCity.Place] {
 
-        let query = PrayerCity.normalized(searchText)
+        let normalizedQuery =
+            PrayerCity.normalized(query)
 
-        return PrayerCity.places.filter { place in
+        let filtered = PrayerCity.places.filter { place in
 
             guard place.region == region else {
-
                 return false
             }
 
-            if query.isEmpty {
-
+            guard !normalizedQuery.isEmpty else {
                 return true
             }
 
-            return PrayerCity.normalized(
-                place.city.nameAr
-            ).contains(query)
+            let fields = place.searchKey.components(
+                separatedBy: "|"
+            )
 
-            || PrayerCity.normalized(
-                place.city.nameEn
-            ).contains(query)
+            return fields.prefix(2).contains {
+
+                $0.contains(normalizedQuery)
+            }
+        }
+
+        guard language.isEnglish else {
+            return filtered
+        }
+
+        // Alphabetical English ordering
+
+        return filtered.sorted { first, second in
+
+            let firstName = CityDisplay.cityName(
+                first.city,
+                english: true
+            )
+
+            let secondName = CityDisplay.cityName(
+                second.city,
+                english: true
+            )
+
+            return firstName.compare(
+                secondName,
+                options: [
+                    .caseInsensitive,
+                    .diacriticInsensitive
+                ],
+                locale: Locale(identifier: "en_US")
+            ) == .orderedAscending
         }
     }
 
@@ -535,7 +798,9 @@ private struct RegionCitiesView: View {
 
         List {
 
-            if searchText.isEmpty {
+            if query.isEmpty {
+
+                // Major Cities
 
                 if !majorCities.isEmpty {
 
@@ -548,9 +813,16 @@ private struct RegionCitiesView: View {
 
                     } header: {
 
-                        sectionTitle("مدن رئيسية")
+                        sectionTitle(
+                            t(
+                                "مدن رئيسية",
+                                "Major Cities"
+                            )
+                        )
                     }
                 }
+
+                // Cities and Villages
 
                 if !remainingCities.isEmpty {
 
@@ -563,11 +835,18 @@ private struct RegionCitiesView: View {
 
                     } header: {
 
-                        sectionTitle("المدن والقرى")
+                        sectionTitle(
+                            t(
+                                "المدن والقرى",
+                                "Cities and Villages"
+                            )
+                        )
                     }
                 }
 
             } else {
+
+                // Search Results
 
                 Section {
 
@@ -578,50 +857,64 @@ private struct RegionCitiesView: View {
 
                 } header: {
 
-                    sectionTitle("نتائج البحث")
+                    sectionTitle(
+                        t(
+                            "نتائج البحث",
+                            "Search Results"
+                        )
+                    )
                 }
             }
         }
-
         .listStyle(.insetGrouped)
 
-        .navigationTitle(region)
-
+        .navigationTitle(
+            CityDisplay.regionName(
+                region,
+                english: language.isEnglish
+            )
+        )
         .navigationBarTitleDisplayMode(.inline)
 
         .searchable(
-
             text: $searchText,
-
             placement: .navigationBarDrawer(
                 displayMode: .always
             ),
-
-            prompt: "ابحث داخل المنطقة"
+            prompt: Text(
+                t(
+                    "ابحث داخل المنطقة",
+                    "Search this region"
+                )
+            )
         )
 
         .overlay {
 
             if cities.isEmpty {
 
-                ContentUnavailableView(
+                ContentUnavailableView {
 
-                    "لا توجد نتائج",
-
-                    systemImage: "magnifyingglass",
-
-                    description: Text(
-                        "جرّب البحث باسم آخر"
+                    Label(
+                        t(
+                            "لا توجد نتائج",
+                            "No Results"
+                        ),
+                        systemImage: "magnifyingglass"
                     )
-                )
+
+                } description: {
+
+                    Text(
+                        t(
+                            "جرّب البحث باسم آخر",
+                            "Try searching for another name."
+                        )
+                    )
+                }
             }
         }
-
-        .environment(
-            \.layoutDirection,
-            .rightToLeft
-        )
-
+        .demoLanguageEnvironment(language)
         .tint(gold)
     }
 
@@ -644,19 +937,28 @@ private struct RegionCitiesView: View {
                     spacing: 4
                 ) {
 
-                    Text(place.city.nameAr)
+                    Text(
+                        verbatim: CityDisplay.cityName(
+                            place.city,
+                            english: language.isEnglish
+                        )
+                    )
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(.primary)
 
-                        .font(.body.weight(.medium))
-
-                        .foregroundStyle(.primary)
+                    // Preserve details for cities
+                    // that share the same name.
 
                     if place.detail != place.region {
 
-                        Text(place.detail)
-
-                            .font(.caption)
-
-                            .foregroundStyle(.secondary)
+                        Text(
+                            verbatim: CityDisplay.detail(
+                                place,
+                                english: language.isEnglish
+                            )
+                        )
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                     }
                 }
 
@@ -665,21 +967,15 @@ private struct RegionCitiesView: View {
                 if selectedCityID == place.id {
 
                     Image(systemName: "checkmark")
-
                         .accessibilityHidden(true)
-
                         .foregroundStyle(gold)
                 }
             }
-
             .padding(.vertical, 5)
-
             .contentShape(Rectangle())
         }
-
         .buttonStyle(.plain)
 
-        // The checkmark alone says nothing in VoiceOver.
         .accessibilityAddTraits(
             selectedCityID == place.id
                 ? .isSelected
@@ -690,17 +986,13 @@ private struct RegionCitiesView: View {
     // MARK: - Section Title
 
     private func sectionTitle(
-        _ title: LocalizedStringKey
+        _ title: String
     ) -> some View {
 
-        Text(title)
-
+        Text(verbatim: title)
             .font(.subheadline.weight(.semibold))
-
             .foregroundStyle(gold)
-
             .textCase(nil)
-
             .frame(
                 maxWidth: .infinity,
                 alignment: .leading
@@ -713,9 +1005,7 @@ private struct RegionCitiesView: View {
 #Preview {
 
     CityPickerView(
-
         selectedCityID: "sa-riyadh"
-
     ) { city in
 
         print(city.nameAr)

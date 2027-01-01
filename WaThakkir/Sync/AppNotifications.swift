@@ -184,97 +184,111 @@ final class AppNotifications: NSObject,
 
     // MARK: - Foreground Notifications
 
+    // Completion-handler version on purpose: the async version lets
+    // Swift call UIKit's completion handler off the main thread,
+    // which crashes UIKit. Here we always call it on the main actor.
+
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
-        willPresent notification: UNNotification
-    ) async -> UNNotificationPresentationOptions {
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler:
+            @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
 
-        let content = notification.request.content
+        let info = notification.request.content.userInfo
 
-        let info = content.userInfo
+        let raw = info["prayer"] as? Int
 
-        // Check whether this prayer was already handled
+        let start = info["start"] as? Double
 
-        if let raw = info["prayer"] as? Int,
+        Task { @MainActor in
 
-           let start = info["start"] as? Double {
+            // Stay silent if this prayer was already handled
 
-            let shouldSuppress = await MainActor.run {
+            if let raw,
 
-                guard let prayer = Prayer(
-                    rawValue: raw
-                ) else {
-                    return false
-                }
+               let start,
 
-                let date = Date(
-                    timeIntervalSince1970: start
-                )
+               let prayer = Prayer(
+                   rawValue: raw
+               ),
 
-                let key = PhoneReminders.key(
-                    prayer,
-                    on: date
-                )
+               PhoneReminders.isDone(
+                   PhoneReminders.key(
+                       prayer,
+                       on: Date(
+                           timeIntervalSince1970: start
+                       )
+                   ),
+                   prayer
+               ) {
 
-                return PhoneReminders.isDone(
-                    key,
-                    prayer
-                )
+                completionHandler([])
+
+                return
             }
 
-            if shouldSuppress {
-
-                return []
-            }
+            completionHandler([
+                .banner,
+                .list,
+                .sound
+            ])
         }
-
-        return [
-            .banner,
-            .list,
-            .sound
-        ]
     }
 
     // MARK: - Notification Actions
 
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
-        didReceive response: UNNotificationResponse
-    ) async {
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler:
+            @escaping () -> Void
+    ) {
 
-        let content = response.notification.request.content
+        let isYes = response.actionIdentifier ==
+            PhoneReminders.yesAction
 
-        let info = content.userInfo
+        let info = response.notification.request.content.userInfo
 
-        // Only explicit confirmation marks a prayer complete
+        let raw = info["prayer"] as? Int
 
-        guard response.actionIdentifier ==
-                PhoneReminders.yesAction,
+        let start = info["start"] as? Double
 
-              let raw = info["prayer"] as? Int,
+        Task { @MainActor in
 
-              let start = info["start"] as? Double,
+            // Always tell UIKit we're done, on the main thread
 
-              start.isFinite
+            defer { completionHandler() }
 
-        else {
-            return
+            // Only explicit confirmation marks a prayer complete
+
+            guard isYes,
+
+                  let raw,
+
+                  let start,
+
+                  start.isFinite
+
+            else {
+                return
+            }
+
+            let date = Date(
+                timeIntervalSince1970: start
+            )
+
+            guard date <= Date.now else {
+                return
+            }
+
+            // Finishing lets iOS suspend the app, so wait until the
+            // reminders are cancelled and the watch was told.
+
+            await PhoneSync.shared.confirmFromNotification(
+                raw,
+                start: date
+            )
         }
-
-        let date = Date(
-            timeIntervalSince1970: start
-        )
-
-        guard date <= Date.now else {
-            return
-        }
-
-        // Returning lets iOS suspend the app, so wait until the
-        // reminders are cancelled and the watch was told.
-
-        await PhoneSync.shared.confirmFromNotification(
-            raw,
-            start: date
-        )
     }
 }
