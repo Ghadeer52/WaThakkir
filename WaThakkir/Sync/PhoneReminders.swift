@@ -25,7 +25,7 @@ enum PhoneReminders {
 
     /// The adhan, played when the prayer time starts (Sync/adhan.caf).
     /// To replace it, keep the name and stay under 30 seconds, or iOS plays
-    /// the default sound: afconvert adhan.mp3 adhan.caf -d ima4 -f caff
+    /// the default sound: afconvert adhan.mp3 adhan.caf -d LEI16 -f caff
     private static let adhanFile = "adhan.caf"
 
     private static var adhanSound: UNNotificationSound {
@@ -533,6 +533,10 @@ enum PhoneReminders {
                 String(localized: "حان الآن وقت صلاة \(reminder.prayer.name)")
 
             content.sound = adhanSound
+
+            // Focus and the scheduled summary would silence the adhan.
+
+            content.interruptionLevel = .timeSensitive
 
             content.categoryIdentifier = startCategory
 
