@@ -41,6 +41,7 @@ struct WaThakkir_Watch_AppApp: App {
             sync.onPrayerFromPhone = { prayer, status in viewModel.changedOnPhone(prayer, to: status) }
             sync.onSettingsChanged = { viewModel.reloadDay() }
             viewModel.onHandled = { [weak sync] prayer in sync?.sendHandled(prayer) }    // 🐝
+            viewModel.onAdhanStarted = { [weak sync] prayer in sync?.stopAdhanOnPhone(prayer) }
             sync.activate()
             self.sync = sync
             notificationActions.settle = { [weak sync] in await sync?.settle() }

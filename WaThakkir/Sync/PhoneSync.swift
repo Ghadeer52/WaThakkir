@@ -142,11 +142,29 @@ final class PhoneSync: NSObject {
                     PhoneSync.shared.refreshState()
 
                     PhoneSync.shared.sendSoon()
+
+                    await PhoneSync.shared.askForAlarms()
                 }
             }
         }
 
         sendSoon()
+    }
+
+    /// For people who already allowed notifications before
+    /// the adhan became an alarm. New ones are asked in onboarding.
+    private func askForAlarms() async {
+
+        guard UIApplication.shared.applicationState == .active,
+              UserDefaults.standard.bool(
+                  forKey: SettingsKeys.onboardingDone
+              ),
+              await AppNotifications.shared.isAuthorized()
+        else {
+            return
+        }
+
+        await PhoneAlarms.askIfNeeded()
     }
 
     // MARK: - City Changes
@@ -936,6 +954,30 @@ extension PhoneSync: WCSessionDelegate {
         _ session: WCSession,
         didReceiveMessage message: [String: Any]
     ) {
+
+        // He opened the prayer on the watch and the adhan plays there
+
+        if let data = message[SyncKey.stopAdhan] as? Data {
+
+            Task { @MainActor in
+
+                guard let item = SyncCoding.decode(
+                          SyncHandled.self,
+                          from: data
+                      ),
+                      let key = PhoneReminders.key(
+                          item.prayer,
+                          dayKey: item.day
+                      )
+                else {
+                    return
+                }
+
+                PhoneAlarms.cancel(key)
+            }
+
+            return
+        }
 
         guard let data = message[SyncKey.state] as? Data else {
             return

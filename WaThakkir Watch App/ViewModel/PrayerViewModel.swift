@@ -48,6 +48,10 @@ final class PrayerViewModel {
     private var detector: PrayerMotionDetector?
     private var graceTimer: Timer?
     private let walkDetector = WalkDetector()
+    private let adhan = AdhanPlayer()
+
+    /// The adhan started on the watch: the iPhone's alarm stops (WatchSync).
+    var onAdhanStarted: ((Prayer) -> Void)?
     private var day: Date?
     private var reloadPending = false
  
@@ -197,10 +201,27 @@ final class PrayerViewModel {
     /// "بصلي" on the notification: watchOS refuses a session until the app is really on screen.
     private func startWhenActive(_ prayer: Prayer) {
         Task { @MainActor in
-            for _ in 0..<30 where WKApplication.shared().applicationState != .active {
-                try? await Task.sleep(for: .milliseconds(100))
-            }
+            await waitUntilActive()
             tapStart(prayer)
+        }
+    }
+
+    /// Tapped the first notification: the "حان وقت" screen, with the adhan.
+    /// Nothing plays if he taps it late and that screen is already gone.
+    private func playAdhanWhenActive(_ prayer: Prayer) {
+        Task { @MainActor in
+            await waitUntilActive()
+            tick()
+            guard screen == .prayerTime(prayer) else { return }
+            onAdhanStarted?(prayer)
+            adhan.play()
+        }
+    }
+
+    /// 3 seconds at most.
+    @MainActor private func waitUntilActive() async {
+        for _ in 0..<30 where WKApplication.shared().applicationState != .active {
+            try? await Task.sleep(for: .milliseconds(100))
         }
     }
  
@@ -290,6 +311,7 @@ final class PrayerViewModel {
         tick()
         switch action {
         case .open:  break   // tick() already shows the right screen
+        case .openAdhan: playAdhanWhenActive(prayer)
         case .yes:   answer(true, for: prayer)
         case .no:    answer(false, for: prayer)
         case .start: startWhenActive(prayer)
@@ -405,6 +427,8 @@ final class PrayerViewModel {
     }
  
     private func updateScreen(_ now: Date) {
+        // He answered, or the screen changed: the adhan stops with it.
+        defer { if case .prayerTime = screen {} else { adhan.stop() } }
         guard let times else {
             screen = store.isSetUp() ? .today : .setupOnPhone
             return

@@ -13,6 +13,9 @@ enum PrayerNotifications {
     enum Action: String {
         /// He tapped the notification itself, not a button: the app opens.
         case open = "OPEN"
+
+        /// The same tap, on the first notification of a prayer: the adhan plays too.
+        case openAdhan = "OPEN_ADHAN"
         case yes = "YES"
         case no = "NO"
 
@@ -75,6 +78,8 @@ enum PrayerNotifications {
     }
 
     enum Kind: String { case start, ask }
+
+    static func isStart(_ id: String) -> Bool { id.hasPrefix("\(Kind.start.rawValue)-") }
 
     static func cancel(_ prayer: Prayer, _ kinds: [Kind] = [.start, .ask], day: Date) {
         let ids = kinds.flatMap { $0 == .ask ? askIDs(prayer, day) : [id(prayer, $0, day)] }
@@ -171,7 +176,7 @@ final class NotificationActions: NSObject, UNUserNotificationCenterDelegate {
                                 withCompletionHandler completionHandler: @escaping () -> Void) {
         let info = response.notification.request.content.userInfo
         let action: PrayerNotifications.Action? = response.actionIdentifier == UNNotificationDefaultActionIdentifier
-            ? .open
+            ? (PrayerNotifications.isStart(response.notification.request.identifier) ? .openAdhan : .open)
             : PrayerNotifications.Action(rawValue: response.actionIdentifier)
         if let action,
            let number = info["prayer"] as? Int,
@@ -184,8 +189,8 @@ final class NotificationActions: NSObject, UNUserNotificationCenterDelegate {
                 }
                 // Only now: calling this earlier lets watchOS suspend the app
                 // before the "yes" is saved, and the reminders keep coming.
-                // "بصلي" opens the app, so it must not wait.
-                if action != .start { await self.settle?() }
+                // These open the app, so they must not wait.
+                if action != .start && action != .openAdhan { await self.settle?() }
                 completionHandler()
             }
         } else {

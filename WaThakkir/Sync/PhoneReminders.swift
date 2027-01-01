@@ -23,24 +23,28 @@ enum PhoneReminders {
 
     private static let startCategory = "PHONE_START"
 
-    /// The adhan, played when the prayer time starts (in the Sync folder).
+    /// The adhan, in "WaThakkir Watch App/Sounds" (both apps include it).
     /// To replace it, stay under 30 seconds, or iOS plays the default sound:
     /// afconvert adhan.mp3 adhan-clip.caf -d LEI16 -f caff
-    /// Give a new clip a new name: iOS can keep playing an old file it cached.
-    private static let adhanFile = "adhan-clip.caf"
+    /// Give a new clip a new name, here and in AdhanPlayer and the project's
+    /// shared files: iOS can keep playing an old file it cached.
+    static let adhanFile = "adhan-clip.caf"
+
+    static var hasAdhanFile: Bool {
+
+        Bundle.main.url(
+            forResource: adhanFile,
+            withExtension: nil
+        ) != nil
+    }
 
     private static var adhanSound: UNNotificationSound {
 
-        guard Bundle.main.url(
-            forResource: adhanFile,
-            withExtension: nil
-        ) != nil else {
-            return .default
-        }
-
-        return UNNotificationSound(
-            named: UNNotificationSoundName(adhanFile)
-        )
+        hasAdhanFile
+            ? UNNotificationSound(
+                named: UNNotificationSoundName(adhanFile)
+            )
+            : .default
     }
 
     private static let prefix = "phone-"
@@ -248,6 +252,9 @@ enum PhoneReminders {
                 || settings.authorizationStatus == .provisional
                 || settings.authorizationStatus == .ephemeral
         else {
+
+            PhoneAlarms.cancelAll()
+
             return
         }
 
@@ -367,6 +374,27 @@ enum PhoneReminders {
         additionalReminders.sort {
 
             $0.date < $1.date
+        }
+
+        // MARK: - The Adhan Is an Alarm When Allowed
+
+        // A prayer with an alarm gets no notification at that moment,
+        // so he never gets both.
+
+        let withAlarm = await PhoneAlarms.schedule(
+            prayerStarts.map {
+
+                PhoneAlarms.Item(
+                    prayerKey: $0.prayerKey,
+                    prayer: $0.prayer,
+                    date: $0.date
+                )
+            }
+        )
+
+        prayerStarts.removeAll {
+
+            withAlarm.contains($0.prayerKey)
         }
 
         let pending = await center
@@ -571,6 +599,8 @@ enum PhoneReminders {
     static func cancel(
         _ key: String
     ) async {
+
+        PhoneAlarms.cancel(key)
 
         let start = "\(prefix)\(key)-"
 
