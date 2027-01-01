@@ -23,10 +23,11 @@ enum PhoneReminders {
 
     private static let startCategory = "PHONE_START"
 
-    /// The adhan, played when the prayer time starts (Sync/adhan.caf).
-    /// To replace it, keep the name and stay under 30 seconds, or iOS plays
-    /// the default sound: afconvert adhan.mp3 adhan.caf -d LEI16 -f caff
-    private static let adhanFile = "adhan.caf"
+    /// The adhan, played when the prayer time starts (in the Sync folder).
+    /// To replace it, stay under 30 seconds, or iOS plays the default sound:
+    /// afconvert adhan.mp3 adhan-clip.caf -d LEI16 -f caff
+    /// Give a new clip a new name: iOS can keep playing an old file it cached.
+    private static let adhanFile = "adhan-clip.caf"
 
     private static var adhanSound: UNNotificationSound {
 
