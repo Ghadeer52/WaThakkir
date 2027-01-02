@@ -6,6 +6,7 @@ extension View {
         toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 Text("وذكر")
+                .speaks("وذكر")
                     .foregroundStyle(Color.gold)
             }
         }

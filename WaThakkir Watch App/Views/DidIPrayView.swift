@@ -14,8 +14,10 @@ struct DidIPrayView: View {
                     .foregroundStyle(Color.gold)
                     .accessibilityHidden(true)
                 Text("نعم")
+                .speaks("نعم")
                     .font(.title)
                 Text("صليت \(prayer.arabicName) \(at.arabicTime)")
+                .speaks("صليت \(prayer.arabicName) \(at.arabicTime)")
                     .font(.footnote)
                 backButton
 
@@ -25,11 +27,14 @@ struct DidIPrayView: View {
                     .foregroundStyle(Color.gold)
                     .accessibilityHidden(true)
                 Text("ما لاحظنا\nصلاة \(prayer.arabicName)")
+                .speaks("ما لاحظنا\nصلاة \(prayer.arabicName)")
                     .font(.headline)
                     .multilineTextAlignment(.center)
                 // "بصلي" only in the first 30 minutes after the adhan.
                 if viewModel.canStartSession(prayer) {
                     Button {
+                        VoiceLines.play(VoiceLines.line("بصلي الآن"))
+
                         viewModel.tapStart(prayer)
                         dismiss()
                     } label: {
@@ -50,6 +55,7 @@ struct DidIPrayView: View {
                     .foregroundStyle(.secondary)
                     .accessibilityHidden(true)
                 Text("ما قدرنا نأكد\nصلاة \(prayer.arabicName)")
+                .speaks("ما قدرنا نأكد\nصلاة \(prayer.arabicName)")
                     .font(.headline)
                     .multilineTextAlignment(.center)
                 backButton
@@ -66,6 +72,8 @@ struct DidIPrayView: View {
     }
 
     private var backButton: some View {
-        Button("رجوع") { dismiss() }
+        Button("رجوع") {
+            VoiceLines.play(VoiceLines.line("رجوع"))
+ dismiss() }
     }
 }

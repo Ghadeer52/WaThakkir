@@ -56,5 +56,6 @@ struct SavedView: View {
             viewModel.dismissFinished()
         }
         .appTitle()
+        .readsOnAppear { ["prayed_\(prayer.voiceKey)"] }
     }
 }

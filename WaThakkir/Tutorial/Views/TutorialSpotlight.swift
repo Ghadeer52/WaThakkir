@@ -168,6 +168,10 @@ struct TutorialSpotlight: View {
             }
         }
 
+        // Reads each step as it appears.
+        .onChange(of: model.currentMessage, initial: true) { _, message in
+            PhoneVoice.play(PhoneVoice.line(message))
+        }
         // MARK: Practice Removal Alert
 
         .alert(
@@ -185,6 +189,11 @@ struct TutorialSpotlight: View {
                 ),
                 role: .destructive
             ) {
+                PhoneVoice.play(PhoneVoice.line(language.text(
+                    "إلغاء التسجيل",
+                    "Remove Record"
+                )))
+
 
                 model.confirmPracticeRemoval()
             }
@@ -196,6 +205,11 @@ struct TutorialSpotlight: View {
                 ),
                 role: .cancel
             ) {
+                PhoneVoice.play(PhoneVoice.line(language.text(
+                    "تراجع",
+                    "Cancel"
+                )))
+
 
                 model.cancelPracticeRemoval()
             }
@@ -208,6 +222,10 @@ struct TutorialSpotlight: View {
                     "Would you like to undo this practice entry?"
                 )
             )
+            .speaks(language.text(
+                    "هل تريد التراجع عن تسجيل الصلاة التجريبية؟",
+                    "Would you like to undo this practice entry?"
+                ))
         }
     }
 
@@ -262,6 +280,10 @@ struct TutorialSpotlight: View {
                                 "Explore وَذَكِّرْ"
                             )
                         )
+                        .speaks(language.text(
+                                "تعرّف على وَذَكِّرْ",
+                                "Explore وَذَكِّرْ"
+                            ))
                         .font(.title2.bold())
                         .foregroundStyle(.white)
                         .multilineTextAlignment(.center)
@@ -276,6 +298,10 @@ struct TutorialSpotlight: View {
                                 "Learn how to use the app in a few simple steps."
                             )
                         )
+                        .speaks(language.text(
+                                "خلّنا نتعرّف على التطبيق بخطوات بسيطة",
+                                "Learn how to use the app in a few simple steps."
+                            ))
                         .font(.body)
                         .foregroundStyle(
                             .white.opacity(0.85)
@@ -291,6 +317,11 @@ struct TutorialSpotlight: View {
                         // Start Tutorial
 
                         Button {
+                            PhoneVoice.play(PhoneVoice.line(language.text(
+                                    "ابدأ الشرح",
+                                    "Start Tutorial"
+                                )))
+
 
                             model.startHomeTutorial()
 
@@ -316,6 +347,11 @@ struct TutorialSpotlight: View {
                         // Skip Tutorial
 
                         Button {
+                            PhoneVoice.play(PhoneVoice.line(language.text(
+                                    "تخطي",
+                                    "Skip"
+                                )))
+
 
                             finishTutorial()
 
@@ -784,6 +820,7 @@ struct TutorialSpotlight: View {
             // Dynamic Instructions
 
             Text(verbatim: model.currentMessage)
+            .speaks(model.currentMessage)
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(.white)
                 .multilineTextAlignment(.center)
@@ -812,6 +849,11 @@ struct TutorialSpotlight: View {
             if step == .settings {
 
                 Button {
+                    PhoneVoice.play(PhoneVoice.line(language.text(
+                            "إنهاء الشرح",
+                            "Finish Tutorial"
+                        )))
+
 
                     finishTutorial()
 
@@ -834,6 +876,11 @@ struct TutorialSpotlight: View {
             } else if !model.isLastStep {
 
                 Button {
+                    PhoneVoice.play(PhoneVoice.line(language.text(
+                            "تخطي الشرح",
+                            "Skip Tutorial"
+                        )))
+
 
                     finishTutorial()
 
@@ -883,6 +930,10 @@ struct TutorialSpotlight: View {
                     "Practice only. Nothing will be saved."
                 )
             )
+            .speaks(language.text(
+                    "تجربة فقط، لن يتم الحفظ",
+                    "Practice only. Nothing will be saved."
+                ))
         }
         .font(.subheadline.weight(.medium))
         .foregroundStyle(gold)
@@ -944,6 +995,11 @@ struct TutorialSpotlight: View {
             if model.canGoBack {
 
                 Button {
+                    PhoneVoice.play(PhoneVoice.line(language.text(
+                            "السابق",
+                            "Back"
+                        )))
+
 
                     previousStep()
 
@@ -981,6 +1037,8 @@ struct TutorialSpotlight: View {
             // Next Button
 
             Button {
+                PhoneVoice.play(PhoneVoice.line(buttonTitle(for: step)))
+
 
                 nextStep(step)
 

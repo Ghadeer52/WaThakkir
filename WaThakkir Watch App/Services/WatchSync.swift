@@ -93,6 +93,7 @@ final class WatchSync: NSObject, WCSessionDelegate {
         guard let settings = SyncCoding.decode(SyncSettings.self, from: applicationContext[SyncKey.settings]) else {
             return
         }
+        UserDefaults.standard.set(settings.voice == true, forKey: VoiceLines.enabledKey)
         store.apply(settings)
         onSettingsChanged?()
     }

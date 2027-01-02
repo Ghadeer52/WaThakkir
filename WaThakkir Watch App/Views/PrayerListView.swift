@@ -18,12 +18,16 @@ struct PrayerListView: View {
                         .accessibilityHint("يسألك إذا صليتها")
                     } else {
                         PrayerRow(item: item)
+                            .contentShape(Rectangle())
+                            .onTapGesture { VoiceLines.play(spokenLines(for: item)) }
                     }
                 }
 
                 // Test menu: try the times, the flow and the model on the watch.
                 if PrayerViewModel.showDetectorDebug {
-                    Button("Test") { showTest = true }
+                    Button("Test") {
+                        VoiceLines.play(VoiceLines.line("Test"))
+ showTest = true }
                         .font(.footnote)
                         .padding(.top, 4)
                 }
@@ -32,11 +36,26 @@ struct PrayerListView: View {
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 Text(title)
+                .speaks(title)
                     .font(.footnote)
             }
         }
+        .readsOnAppear {
+            ["count_\(viewModel.prayedCount)"] + viewModel.todayItems.flatMap { spokenLines(for: $0) }
+        }
         .sheet(isPresented: $showTest) {
             NavigationStack { TestView(isPresented: $showTest) }
+        }
+    }
+
+    private func spokenLines(for item: TodayItem) -> [String] {
+        let name = "name_\(item.prayer.voiceKey)"
+        switch item.mark {
+        case .done: return [name, "status_done"]
+        case .notConfirmed: return [name, "status_unconfirmed"]
+        case .now: return [name, "status_now"]
+        case .next(let at): return [name, "status_next"] + VoiceLines.time(at)
+        case .later: return [name, "status_not_yet"]
         }
     }
 

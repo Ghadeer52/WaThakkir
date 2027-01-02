@@ -10,15 +10,18 @@ struct SetupView: View {
                 .accessibilityHidden(true)
 
             Text("افتح التطبيق\nفي جوالك")
+            .speaks("افتح التطبيق\nفي جوالك")
                 .font(.headline)
 
             Text("نجهّز مدينتك وأوقات الصلاة")
+            .speaks("نجهّز مدينتك وأوقات الصلاة")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
         .multilineTextAlignment(.center)
         .scrollsWhenTall()
         .appTitle()
+        .readsOnAppear { ["open_on_phone", "preparing_times"] }
     }
 }
 

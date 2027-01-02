@@ -523,6 +523,25 @@ struct SettingsSheet: View {
 
     // MARK: - Main Interface
 
+    /// The same key as PhoneVoice.enabledKey. Applies at once, without "save".
+    @AppStorage(PhoneVoice.enabledKey)
+    private var voiceOn = false
+
+    private var voiceSection: some View {
+        Section {
+            Toggle("القراءة الصوتية", isOn: $voiceOn)
+                .tint(gold)
+                .onChange(of: voiceOn) { _, on in
+                    if on {
+                        PhoneVoice.play(["voice_enabled", "voice_hint"])
+                    } else {
+                        PhoneVoice.stop()
+                    }
+                    sync.sendSoon()
+                }
+        }
+    }
+
     var body: some View {
 
         NavigationStack {
@@ -540,8 +559,22 @@ struct SettingsSheet: View {
                     watchSection
 
                     replaySection
+                    voiceSection
                 }
                 .formStyle(.grouped)
+                // Pickers and steppers: read the new value.
+                .onChange(of: vm.prayerPosture) { _, value in
+                    PhoneVoice.play(PhoneVoice.line(value.title))
+                }
+                .onChange(of: vm.calendarType) { _, value in
+                    PhoneVoice.play(PhoneVoice.line(value.title))
+                }
+                .onChange(of: vm.snoozeMinutes) { _, value in
+                    PhoneVoice.play(["set_remind_after", "min_\(value)"])
+                }
+                .onChange(of: vm.useAutoLocation) { _, _ in
+                    PhoneVoice.play(["set_auto"])
+                }
 
                 .navigationTitle(
                     t("الإعدادات", "Settings")
@@ -630,6 +663,8 @@ struct SettingsSheet: View {
                     ) {
 
                         Button {
+                            PhoneVoice.play(PhoneVoice.line("إغلاق"))
+
 
                             close()
 
@@ -648,6 +683,8 @@ struct SettingsSheet: View {
                     ) {
 
                         Button {
+                            PhoneVoice.play(PhoneVoice.line("حفظ التغييرات"))
+
 
                             saveSettings()
 
@@ -719,6 +756,11 @@ struct SettingsSheet: View {
                             "Save Changes"
                         )
                     ) {
+                        PhoneVoice.play(PhoneVoice.line(t(
+                            "حفظ التغييرات",
+                            "Save Changes"
+                        )))
+
 
                         saveSettings()
                     }
@@ -736,6 +778,11 @@ struct SettingsSheet: View {
                         ),
                         role: .destructive
                     ) {
+                        PhoneVoice.play(PhoneVoice.line(t(
+                            "تجاهل التغييرات",
+                            "Discard Changes"
+                        )))
+
 
                         discardSettings()
                     }
@@ -747,6 +794,11 @@ struct SettingsSheet: View {
                         ),
                         role: .cancel
                     ) {
+                        PhoneVoice.play(PhoneVoice.line(t(
+                            "متابعة التعديل",
+                            "Keep Editing"
+                        )))
+
 
                         replayAfterClosing = false
                     }
@@ -759,6 +811,10 @@ struct SettingsSheet: View {
                             "You have unsaved changes. Would you like to save them before leaving?"
                         )
                     )
+                    .speaks(t(
+                            "لديك تغييرات لم يتم حفظها، هل تود حفظها قبل الخروج؟",
+                            "You have unsaved changes. Would you like to save them before leaving?"
+                        ))
                 }
 
                 // MARK: Notification Permission
@@ -777,6 +833,11 @@ struct SettingsSheet: View {
                             "Open Settings"
                         )
                     ) {
+                        PhoneVoice.play(PhoneVoice.line(t(
+                            "فتح الإعدادات",
+                            "Open Settings"
+                        )))
+
 
                         AppNotifications.shared
                             .openNotificationSettings()
@@ -788,6 +849,8 @@ struct SettingsSheet: View {
                         t("لاحقاً", "Later"),
                         role: .cancel
                     ) {
+                        PhoneVoice.play(PhoneVoice.line(t("لاحقاً", "Later")))
+
 
                         finishClosing()
                     }
@@ -800,6 +863,10 @@ struct SettingsSheet: View {
                             "Your reminder time has been saved. Enable notifications to receive prayer alerts and reminders."
                         )
                     )
+                    .speaks(t(
+                            "تم حفظ وقت التذكير. فعّل التنبيهات من إعدادات الجهاز لتصلك تنبيهات الصلاة والتذكيرات.",
+                            "Your reminder time has been saved. Enable notifications to receive prayer alerts and reminders."
+                        ))
                 }
             }
         }
@@ -957,6 +1024,7 @@ struct SettingsSheet: View {
                 LabeledContent {
 
                     Text(displayCity)
+                    .speaks(displayCity)
                         .foregroundStyle(.secondary)
 
                 } label: {
@@ -969,6 +1037,11 @@ struct SettingsSheet: View {
                 }
 
                 Button {
+                    PhoneVoice.play(PhoneVoice.line(t(
+                            "تحديث موقعي الحالي",
+                            "Update My Location"
+                        )))
+
 
                     beginLocationRequest()
 
@@ -991,6 +1064,8 @@ struct SettingsSheet: View {
             } else {
 
                 Button {
+                    PhoneVoice.play(PhoneVoice.line(displayCity))
+
 
                     cityError = nil
 
@@ -1040,6 +1115,11 @@ struct SettingsSheet: View {
                         "Open Device Settings"
                     )
                 ) {
+                    PhoneVoice.play(PhoneVoice.line(t(
+                        "فتح إعدادات الجهاز",
+                        "Open Device Settings"
+                    )))
+
 
                     openSettings()
                 }
@@ -1049,12 +1129,14 @@ struct SettingsSheet: View {
         } header: {
 
             Text(t("الموقع", "Location"))
+            .speaks(t("الموقع", "Location"))
 
         } footer: {
 
             if let cityError {
 
                 Text(cityError)
+                .speaks(cityError)
                     .foregroundStyle(.orange)
 
             } else {
@@ -1070,6 +1152,15 @@ struct SettingsSheet: View {
                         "Prayer times are based on your selected city."
                     )
                 )
+                .speaks(vm.useAutoLocation
+                    ? t(
+                        "نحتفظ بآخر مدينة تم تحديدها. يمكنك تحديث موقعك عند الانتقال إلى مدينة أخرى.",
+                        "Your last detected city is saved. Update your location when you move to another city."
+                    )
+                    : t(
+                        "تُعرض مواقيت الصلاة حسب المدينة المختارة.",
+                        "Prayer times are based on your selected city."
+                    ))
             }
         }
     }
@@ -1135,6 +1226,7 @@ struct SettingsSheet: View {
         } header: {
 
             Text(t("الصلاة", "Prayer"))
+            .speaks(t("الصلاة", "Prayer"))
         }
     }
 
@@ -1178,6 +1270,7 @@ struct SettingsSheet: View {
                 } else {
 
                     Text(notificationStatusText)
+                    .speaks(notificationStatusText)
                         .font(.subheadline)
                         .foregroundStyle(
                             notificationsEnabled
@@ -1201,6 +1294,16 @@ struct SettingsSheet: View {
             if !notificationsEnabled {
 
                 Button {
+                    PhoneVoice.play(PhoneVoice.line(notificationStatus == .denied
+                        ? t(
+                            "فتح إعدادات التنبيهات",
+                            "Open Notification Settings"
+                        )
+                        : t(
+                            "تفعيل التنبيهات",
+                            "Enable Notifications"
+                        )))
+
 
                     enableNotifications()
 
@@ -1249,6 +1352,9 @@ struct SettingsSheet: View {
                     ? "\(vm.snoozeMinutes) min"
                     : "\(language.digits(String(vm.snoozeMinutes))) د"
                 )
+                .speaks(language.isEnglish
+                    ? "\(vm.snoozeMinutes) min"
+                    : "\(language.digits(String(vm.snoozeMinutes))) د")
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
                 .fixedSize()
@@ -1292,6 +1398,10 @@ struct SettingsSheet: View {
                     "Notifications and Reminders"
                 )
             )
+            .speaks(t(
+                    "التنبيهات والتذكيرات",
+                    "Notifications and Reminders"
+                ))
 
         } footer: {
 
@@ -1303,6 +1413,10 @@ struct SettingsSheet: View {
                         "Receive an alert at prayer time, followed by a reminder after your chosen interval."
                     )
                 )
+                .speaks(t(
+                        "يصلك تنبيه عند دخول وقت الصلاة، ثم تذكير حسب المدة التي تختارها.",
+                        "Receive an alert at prayer time, followed by a reminder after your chosen interval."
+                    ))
 
             } else {
 
@@ -1312,6 +1426,10 @@ struct SettingsSheet: View {
                         "Enable notifications to receive prayer alerts and reminders."
                     )
                 )
+                .speaks(t(
+                        "فعّل التنبيهات لتصلك مواقيت الصلاة والتذكيرات.",
+                        "Enable notifications to receive prayer alerts and reminders."
+                    ))
             }
         }
     }
@@ -1334,6 +1452,7 @@ struct SettingsSheet: View {
                 // MARK: Connection Details
 
                 Text(watch.explanation)
+                .speaks(watch.explanation)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .fixedSize(
@@ -1352,6 +1471,10 @@ struct SettingsSheet: View {
                                 "Last successful check"
                             )
                         )
+                        .speaks(t(
+                                "آخر اتصال ناجح",
+                                "Last successful check"
+                            ))
 
                         Text(date, style: .relative)
                     }
@@ -1364,6 +1487,8 @@ struct SettingsSheet: View {
                 // MARK: Synchronization
 
                 Button {
+                    PhoneVoice.play(PhoneVoice.line(watchButtonTitle))
+
 
                     Task {
 
@@ -1412,6 +1537,11 @@ struct SettingsSheet: View {
                 if watch.reminderScheduled {
 
                     Button {
+                        PhoneVoice.play(PhoneVoice.line(t(
+                                "إلغاء تذكير الساعة",
+                                "Cancel Watch Reminder"
+                            )))
+
 
                         watch.cancelReminder()
 
@@ -1433,6 +1563,11 @@ struct SettingsSheet: View {
                 } else if watch.state == .failed {
 
                     Button {
+                        PhoneVoice.play(PhoneVoice.line(t(
+                                    "ذكّرني بعد ١٠ دقائق",
+                                    "Remind Me in 10 Minutes"
+                                )))
+
 
                         Task {
 
@@ -1472,6 +1607,7 @@ struct SettingsSheet: View {
                 if let error = watch.reminderError {
 
                     Text(error)
+                    .speaks(error)
                         .font(.subheadline)
                         .foregroundStyle(.orange)
 
@@ -1483,6 +1619,11 @@ struct SettingsSheet: View {
                                 "Open Notification Settings"
                             )
                         ) {
+                            PhoneVoice.play(PhoneVoice.line(t(
+                                "فتح إعدادات التنبيهات",
+                                "Open Notification Settings"
+                            )))
+
 
                             AppNotifications.shared
                                 .openNotificationSettings()
@@ -1501,6 +1642,7 @@ struct SettingsSheet: View {
         } header: {
 
             Text(t("الساعة", "Watch"))
+            .speaks(t("الساعة", "Watch"))
 
         } footer: {
 
@@ -1512,6 +1654,10 @@ struct SettingsSheet: View {
                         "A reminder has been scheduled to check your watch."
                     )
                 )
+                .speaks(t(
+                        "تم ضبط تذكير للتحقق من اتصال الساعة.",
+                        "A reminder has been scheduled to check your watch."
+                    ))
             }
         }
     }
@@ -1527,6 +1673,7 @@ struct SettingsSheet: View {
                 watchIcon
 
                 Text("Apple Watch")
+                .speaks("Apple Watch")
                     .font(.headline)
                     .fixedSize()
 
@@ -1546,6 +1693,7 @@ struct SettingsSheet: View {
                     watchIcon
 
                     Text("Apple Watch")
+                    .speaks("Apple Watch")
                         .font(.headline)
                 }
 
@@ -1597,6 +1745,7 @@ struct SettingsSheet: View {
                 .accessibilityHidden(true)
 
             Text(watch.statusTitle)
+            .speaks(watch.statusTitle)
                 .font(.caption.weight(.semibold))
         }
         .foregroundStyle(watch.statusColor)
@@ -1652,6 +1801,11 @@ struct SettingsSheet: View {
             Section {
 
                 Button {
+                    PhoneVoice.play(PhoneVoice.line(t(
+                                "إعادة عرض شرح التطبيق",
+                                "Replay App Tutorial"
+                            )))
+
 
                     requestTutorialReplay()
 
@@ -1766,6 +1920,8 @@ struct SettingsSheet: View {
                             Button(
                                 t("السابق", "Back")
                             ) {
+                                PhoneVoice.play(PhoneVoice.line(t("السابق", "Back")))
+
 
                                 if tutorial.isFirstStep {
 
@@ -1785,6 +1941,11 @@ struct SettingsSheet: View {
                                     "Skip Tutorial"
                                 )
                             ) {
+                                PhoneVoice.play(PhoneVoice.line(t(
+                                    "تخطي الشرح",
+                                    "Skip Tutorial"
+                                )))
+
 
                                 tutorial.skip()
 
@@ -1880,6 +2041,7 @@ struct SettingsSheet: View {
         Label {
 
             Text(verbatim: title)
+            .speaks(title)
 
         } icon: {
 

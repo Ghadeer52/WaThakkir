@@ -39,6 +39,7 @@ struct OnboardingView: View {
 
     enum Step: CaseIterable {
         case welcome
+        case voice
         case location
         case notifications
         case watch
@@ -88,6 +89,7 @@ struct OnboardingView: View {
 
                         dots
                             .padding(.top, 24)
+                            .opacity(step == .voice ? 0 : 1)
 
                         Spacer(minLength: 0)
 
@@ -95,6 +97,8 @@ struct OnboardingView: View {
 
                         case .welcome:
                             EmptyView()
+                        case .voice:
+                            voicePage
 
                         case .location:
                             locationPage
@@ -112,6 +116,10 @@ struct OnboardingView: View {
                 }
                 .transition(.opacity)
             }
+        }
+        // Once the user chooses the voice, every page is read as it opens.
+        .onChange(of: step) { _, newStep in
+            PhoneVoice.play(voiceLines, force: newStep == .voice)
         }
         .animation(.easeInOut(duration: 0.35), value: step)
 
@@ -233,6 +241,7 @@ struct OnboardingView: View {
                         welcomeLogo(compact: compact)
 
                         Text(verbatim: "وَذَكِّرْ")
+                        .speaks("وَذَكِّرْ")
                             .font(Self.titleFont)
                             .foregroundStyle(.white)
                             .fixedSize()
@@ -245,11 +254,13 @@ struct OnboardingView: View {
                         VStack(spacing: 10) {
 
                             Text("معك في كل صلاة")
+                            .speaks("معك في كل صلاة")
                                 .font(.title3.weight(.medium))
                                 .foregroundStyle(.white)
                                 .multilineTextAlignment(.center)
 
                             Text("تذكير في وقته، ومتابعة بكل يسر.")
+                            .speaks("تذكير في وقته، ومتابعة بكل يسر.")
                                 .font(.callout)
                                 .foregroundStyle(
                                     .white.opacity(0.72)
@@ -268,7 +279,7 @@ struct OnboardingView: View {
                     // MARK: - Start Button
 
                     mainButton("ابدأ", icon: nil) {
-                        step = .location
+                        step = .voice
                     }
                     .padding(.bottom, compact ? 40 : 76)
                 }
@@ -334,6 +345,38 @@ struct OnboardingView: View {
             .accessibilityHidden(true)
     }
 
+    // MARK: - Voice Page
+
+    private var voicePage: some View {
+
+        VStack(spacing: 22) {
+
+            header(
+                icon: "speaker.wave.2.fill",
+                title: "تبي التطبيق يقرأ لك بصوت؟",
+                text: "إذا فعّلتها، اضغط على أي شيء وبنقرأه لك"
+            )
+
+            VStack(spacing: 12) {
+
+                mainButton("نعم، فعّل القراءة الصوتية", icon: "speaker.wave.2.fill") {
+                    chooseVoice(true)
+                }
+
+                secondButton("لا، بدون صوت") {
+                    chooseVoice(false)
+                }
+            }
+        }
+    }
+
+    private func chooseVoice(_ on: Bool) {
+        PhoneVoice.stop()
+        UserDefaults.standard.set(on, forKey: PhoneVoice.enabledKey)
+        sync.sendSoon()
+        step = .location
+    }
+
     // MARK: - Location Page
 
     private var locationPage: some View {
@@ -349,6 +392,7 @@ struct OnboardingView: View {
             if let cityError {
 
                 Text(cityError)
+                .speaks(cityError)
                     .font(.callout)
                     .foregroundStyle(.white.opacity(0.85))
                     .multilineTextAlignment(.center)
@@ -538,7 +582,7 @@ struct OnboardingView: View {
 
     // MARK: - Watch Description
 
-    private var watchText: LocalizedStringKey {
+    private var watchText: String {
 
         if sync.isConnected {
             return "كل شي جاهز، بنذكّرك بالصلاة على ساعتك"
@@ -553,6 +597,48 @@ struct OnboardingView: View {
         }
 
         return "افتح تطبيق وذكّر على ساعتك، وبعدها اضغط تحقق"
+    }
+
+    // MARK: - Voice
+
+    private var voiceLines: [String] {
+        switch step {
+        case .voice:
+            return ["voice_question", "voice_hint", "voice_yes", "voice_no"]
+
+        case .welcome:
+            return ["app_name", "ob_with_you", "ob_tagline", "ob_start"]
+
+        case .location:
+            return ["ob_step1", "ob_where_city", "ob_choose_city",
+                    "ios_use_location", "ios_choose_manual", "ob_later"]
+
+        case .notifications:
+            var lines = ["ob_step2", "ob_notifications", "ob_notif_desc"]
+            switch notificationStatus {
+            case .authorized, .provisional, .ephemeral: lines.append("ob_notif_on")
+            case .denied: lines.append("ob_notif_off")
+            default: lines.append("ob_allow_notif")
+            }
+            return lines + ["ob_later"]
+
+        case .watch:
+            var lines = ["ob_step3", "ob_link_watch"]
+            if sync.isConnected {
+                lines += ["ob_watch_linked", "ob_all_ready"]
+            } else {
+                if checkedOnce { lines.append("ob_watch_no_reply") }
+                if !sync.isPaired {
+                    lines.append("ob_no_watch")
+                } else if !sync.isWatchAppInstalled {
+                    lines.append("ob_install")
+                } else {
+                    lines.append("ob_open_then_check")
+                }
+                lines += ["ob_check", "ob_open_watch"]
+            }
+            return lines
+        }
     }
 
     // MARK: - Pagination
@@ -587,7 +673,7 @@ struct OnboardingView: View {
     private var stepNumber: Int {
 
         switch step {
-        case .welcome, .location: 1
+        case .welcome, .voice, .location: 1
         case .notifications: 2
         case .watch: 3
         }
@@ -597,8 +683,8 @@ struct OnboardingView: View {
 
     private func header(
         icon: String,
-        title: LocalizedStringKey,
-        text: LocalizedStringKey
+        title: String,
+        text: String
     ) -> some View {
 
         VStack(spacing: 14) {
@@ -609,7 +695,8 @@ struct OnboardingView: View {
                 .frame(height: 70)
                 .accessibilityHidden(true)
 
-            Text(title)
+            Text(LocalizedStringKey(title))
+            .speaks(title)
                 .font(
                     .custom(
                         "GeezaPro-Bold",
@@ -620,7 +707,8 @@ struct OnboardingView: View {
                 .multilineTextAlignment(.center)
                 .accessibilityAddTraits(.isHeader)
 
-            Text(text)
+            Text(LocalizedStringKey(text))
+            .speaks(text)
                 .font(.title3)
                 .foregroundStyle(.white.opacity(0.8))
                 .multilineTextAlignment(.center)
@@ -631,16 +719,17 @@ struct OnboardingView: View {
     // MARK: - Status Label
 
     private func statusLabel(
-        _ text: LocalizedStringKey,
+        _ text: String,
         ok: Bool
     ) -> some View {
 
         Label(
-            text,
+            LocalizedStringKey(text),
             systemImage: ok
                 ? "checkmark.circle.fill"
                 : "exclamationmark.circle.fill"
         )
+        .speaks(text)
         .font(.headline)
         .foregroundStyle(
             ok ? Color.green : Color.orange
@@ -650,13 +739,16 @@ struct OnboardingView: View {
     // MARK: - Primary Button
 
     private func mainButton(
-        _ title: LocalizedStringKey,
+        _ title: String,
         icon: String?,
         loading: Bool = false,
         action: @escaping () -> Void
     ) -> some View {
 
-        Button(action: action) {
+        Button(action: {
+            PhoneVoice.play(PhoneVoice.line(title))
+            action()
+        }) {
 
             HStack(spacing: 8) {
 
@@ -672,7 +764,7 @@ struct OnboardingView: View {
                             .accessibilityHidden(true)
                     }
 
-                    Text(title)
+                    Text(LocalizedStringKey(title))
                         .multilineTextAlignment(.center)
                 }
             }
@@ -687,7 +779,7 @@ struct OnboardingView: View {
         .foregroundStyle(.black)
         .disabled(loading)
         // The title is hidden while loading, so VoiceOver keeps it here.
-        .accessibilityLabel(Text(title))
+        .accessibilityLabel(Text(LocalizedStringKey(title)))
         .accessibilityValue(
             loading
                 ? Text("جارٍ التحميل")
@@ -698,13 +790,16 @@ struct OnboardingView: View {
     // MARK: - Secondary Button
 
     private func secondButton(
-        _ title: LocalizedStringKey,
+        _ title: String,
         action: @escaping () -> Void
     ) -> some View {
 
-        Button(action: action) {
+        Button(action: {
+            PhoneVoice.play(PhoneVoice.line(title))
+            action()
+        }) {
 
-            Text(title)
+            Text(LocalizedStringKey(title))
                 .font(.title3)
                 .frame(
                     maxWidth: .infinity,

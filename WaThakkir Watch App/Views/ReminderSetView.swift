@@ -14,9 +14,11 @@ struct ReminderSetView: View {
                 .foregroundStyle(Color.gold)
                 .accessibilityHidden(true)
             Text("بنذكّرك بصلاة \(prayer.arabicName)")
+            .speaks("بنذكّرك بصلاة \(prayer.arabicName)")
                 .font(.footnote)
             // The plural forms (دقيقة، دقيقتين، دقايق) are in Localizable.xcstrings.
             Text("بعد \(minutes) دقيقة")
+            .speaks("بعد \(minutes) دقيقة")
                 .font(.title3)
                 .foregroundStyle(Color.gold)
         }
@@ -36,5 +38,8 @@ struct ReminderSetView: View {
             viewModel.dismissReminderNotice()
         }
         .appTitle()
+        .readsOnAppear {
+            ["remind_\(prayer.voiceKey)", "word_after"] + VoiceLines.minutes(minutes)
+        }
     }
 }
