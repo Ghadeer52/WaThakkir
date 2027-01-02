@@ -225,6 +225,9 @@ final class PhoneSync: NSObject {
 
             return
         }
+        
+        // Share the coming days with the home screen widget
+        writeWidget(settings.days)
 
         // Schedule iPhone notifications
 
@@ -266,7 +269,49 @@ final class PhoneSync: NSObject {
             )
         }
     }
+    // MARK: - Home Screen Widget
 
+    /// Shares the coming days with the widget: each prayer's time and whether it was prayed.
+    private func writeWidget(
+        _ days: [SyncDayTimes]
+    ) {
+
+        let prayerLog = PrayerLog()
+
+        let widgetDays = days.map { day in
+
+            let starts = [
+                day.fajrStart,
+                day.dhuhrStart,
+                day.asrStart,
+                day.maghribStart,
+                day.ishaStart
+            ]
+
+            let prayers = zip(Prayer.allCases, starts).map { prayer, start in
+
+                // Same id the app uses, so "confirmed" matches the prayer cards
+                let entry = PrayerEntry(
+                    id: PhoneReminders.key(prayer, on: start),
+                    prayer: prayer,
+                    time: start
+                )
+
+                return WidgetPrayer(
+                    index: prayer.rawValue,
+                    time: start,
+                    confirmed: prayerLog.contains(entry)
+                )
+            }
+
+            return WidgetDay(
+                day: WidgetShared.dayKey(day.fajrStart),
+                prayers: prayers
+            )
+        }
+
+        WidgetShared.save(WidgetSnapshot(days: widgetDays))
+    }
     // MARK: - Prayer Confirmed on iPhone
 
     func prayedOnPhone(

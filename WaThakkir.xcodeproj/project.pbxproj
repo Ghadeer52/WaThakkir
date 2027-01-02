@@ -104,6 +104,13 @@
 			);
 			target = FA8F66CF30E7D51600F706C9 /* WaThakkirWidgetExtension */;
 		};
+		FA8F66EB30E879B000F706C9 /* Exceptions for "WaThakkirWidget" folder in "WaThakkir" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				WidgetSnapshot.swift,
+			);
+			target = 6BF7F40A30D7FA9700F9052A /* WaThakkir */;
+		};
 		FAEC62F730E2BCC20083C974 /* Exceptions for "WaThakkir Watch App" folder in "WaThakkir" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -151,6 +158,7 @@
 		FA8F66D630E7D51600F706C9 /* WaThakkirWidget */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
+				FA8F66EB30E879B000F706C9 /* Exceptions for "WaThakkirWidget" folder in "WaThakkir" target */,
 				FA8F66E530E7D51800F706C9 /* Exceptions for "WaThakkirWidget" folder in "WaThakkirWidgetExtension" target */,
 			);
 			path = WaThakkirWidget;
