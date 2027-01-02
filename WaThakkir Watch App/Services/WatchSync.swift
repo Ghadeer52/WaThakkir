@@ -53,6 +53,23 @@ final class WatchSync: NSObject, WCSessionDelegate {
         saveAndSend()
     }
 
+    /// The adhan plays on the watch now, so the iPhone's alarm stops.
+    /// Only sent live: a minute later it would be useless.
+    func stopAdhanOnPhone(_ prayer: Prayer) {
+        guard let data = SyncCoding.encode(SyncHandled(day: DayKey.of(.now), prayer: prayer)) else { return }
+        Task { @MainActor in
+            // The tap may have just launched the app: give the connection 3 seconds.
+            for _ in 0..<30 {
+                let session = WCSession.default
+                if session.activationState == .activated, session.isReachable {
+                    session.sendMessage([SyncKey.stopAdhan: data], replyHandler: nil, errorHandler: nil)
+                    return
+                }
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+        }
+    }
+
     private func saveAndSend() {
         state.save()
         needsSend = true

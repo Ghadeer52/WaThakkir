@@ -101,6 +101,7 @@ struct SyncSettings: Codable, Equatable {
 nonisolated enum SyncKey {
     static let settings = "settings"
     static let state = "state"
+    static let stopAdhan = "stopAdhan"    // watch → iPhone: the adhan plays on the watch now
     static let ping = "ping"          // 🐝
 }
  

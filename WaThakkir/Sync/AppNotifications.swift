@@ -72,6 +72,8 @@ final class AppNotifications: NSObject,
 
         case .authorized, .ephemeral:
 
+            await PhoneAlarms.askIfNeeded()
+
             PhoneSync.shared.sendSoon()
 
             return true
@@ -96,6 +98,8 @@ final class AppNotifications: NSObject,
                 if granted {
 
                     PhoneReminders.register()
+
+                    await PhoneAlarms.askIfNeeded()
 
                     PhoneSync.shared.sendSoon()
                 }
