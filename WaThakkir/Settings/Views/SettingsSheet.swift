@@ -527,6 +527,9 @@ struct SettingsSheet: View {
     @AppStorage(PhoneVoice.enabledKey)
     private var voiceOn = false
 
+    /// True while changes are thrown away, so old values aren't read.
+    @State private var discarding = false
+
     private var voiceSection: some View {
         Section {
             Toggle("القراءة الصوتية", isOn: $voiceOn)
@@ -550,6 +553,8 @@ struct SettingsSheet: View {
 
                 Form {
 
+                    voiceSection
+
                     locationSection
 
                     prayerSection
@@ -559,21 +564,37 @@ struct SettingsSheet: View {
                     watchSection
 
                     replaySection
-                    voiceSection
                 }
                 .formStyle(.grouped)
                 // Pickers and steppers: read the new value.
                 .onChange(of: vm.prayerPosture) { _, value in
-                    PhoneVoice.play(PhoneVoice.line(value.title))
+                    guard !discarding else { return }
+                    PhoneVoice.play(PhoneVoice.line("طريقة الصلاة") + PhoneVoice.line(value.title))
                 }
                 .onChange(of: vm.calendarType) { _, value in
-                    PhoneVoice.play(PhoneVoice.line(value.title))
+                    guard !discarding else { return }
+                    PhoneVoice.play(PhoneVoice.line("نوع التاريخ") + PhoneVoice.line(value.title))
                 }
                 .onChange(of: vm.snoozeMinutes) { _, value in
+                    guard !discarding else { return }
                     PhoneVoice.play(["set_remind_after", "min_\(value)"])
                 }
-                .onChange(of: vm.useAutoLocation) { _, _ in
-                    PhoneVoice.play(["set_auto"])
+                // Dialogs: read the title and message when they open.
+                .onChange(of: showDiscard) { _, shown in
+                    if shown {
+                        PhoneVoice.play(
+                            PhoneVoice.line(t("حفظ التغييرات؟", "Save Changes?"))
+                            + PhoneVoice.line(t("لديك تغييرات لم يتم حفظها، هل تود حفظها قبل الخروج؟", ""))
+                        )
+                    }
+                }
+                .onChange(of: showNotificationAlert) { _, shown in
+                    if shown {
+                        PhoneVoice.play(
+                            PhoneVoice.line(t("التنبيهات غير مفعّلة", "Notifications Are Off"))
+                            + PhoneVoice.line(t("تم حفظ وقت التذكير. فعّل التنبيهات من إعدادات الجهاز لتصلك تنبيهات الصلاة والتذكيرات.", ""))
+                        )
+                    }
                 }
 
                 .navigationTitle(
@@ -657,6 +678,13 @@ struct SettingsSheet: View {
                 // MARK: Toolbar
 
                 .toolbar {
+
+                    ToolbarItem(placement: .principal) {
+                        Text(t("الإعدادات", "Settings"))
+                            .font(.headline)
+                            .speaks(t("الإعدادات", "Settings"))
+                    }
+
 
                     ToolbarItem(
                         placement: .cancellationAction
@@ -811,10 +839,6 @@ struct SettingsSheet: View {
                             "You have unsaved changes. Would you like to save them before leaving?"
                         )
                     )
-                    .speaks(t(
-                            "لديك تغييرات لم يتم حفظها، هل تود حفظها قبل الخروج؟",
-                            "You have unsaved changes. Would you like to save them before leaving?"
-                        ))
                 }
 
                 // MARK: Notification Permission
@@ -863,10 +887,6 @@ struct SettingsSheet: View {
                             "Your reminder time has been saved. Enable notifications to receive prayer alerts and reminders."
                         )
                     )
-                    .speaks(t(
-                            "تم حفظ وقت التذكير. فعّل التنبيهات من إعدادات الجهاز لتصلك تنبيهات الصلاة والتذكيرات.",
-                            "Your reminder time has been saved. Enable notifications to receive prayer alerts and reminders."
-                        ))
                 }
             }
         }
@@ -963,6 +983,8 @@ struct SettingsSheet: View {
                         vm.useAutoLocation
                     },
                     set: { isOn in
+
+                        PhoneVoice.play(["set_auto"])
 
                         if isOn {
 
@@ -1064,7 +1086,7 @@ struct SettingsSheet: View {
             } else {
 
                 Button {
-                    PhoneVoice.play(PhoneVoice.line(displayCity))
+                    PhoneVoice.play(PhoneVoice.line("المدينة") + PhoneVoice.line(displayCity))
 
 
                     cityError = nil
@@ -1095,7 +1117,8 @@ struct SettingsSheet: View {
                         row(
                             t("المدينة", "City"),
                             icon: "building.2.fill",
-                            color: .indigo
+                            color: .indigo,
+                            tapToRead: false
                         )
                     }
                 }
@@ -1191,7 +1214,8 @@ struct SettingsSheet: View {
                         "Prayer Posture"
                     ),
                     icon: "figure.stand",
-                    color: .teal
+                    color: .teal,
+                    tapToRead: false
                 )
             }
             .settingsTutorialTarget(
@@ -1215,7 +1239,8 @@ struct SettingsSheet: View {
                         "Calendar"
                     ),
                     icon: "calendar",
-                    color: .purple
+                    color: .purple,
+                    tapToRead: false
                 )
             }
             .settingsTutorialTarget(
@@ -1487,7 +1512,10 @@ struct SettingsSheet: View {
                 // MARK: Synchronization
 
                 Button {
-                    PhoneVoice.play(PhoneVoice.line(watchButtonTitle))
+                    // Without a paired watch nothing changes, so say what to do.
+                    PhoneVoice.play(PhoneVoice.line(
+                        watch.canVerify ? watchButtonTitle : watch.explanation
+                    ))
 
 
                     Task {
@@ -2035,13 +2063,18 @@ struct SettingsSheet: View {
     private func row(
         _ title: String,
         icon: String,
-        color: Color
+        color: Color,
+        tapToRead: Bool = true
     ) -> some View {
 
         Label {
 
-            Text(verbatim: title)
-            .speaks(title)
+            if tapToRead {
+                Text(verbatim: title)
+                    .speaks(title)
+            } else {
+                Text(verbatim: title)
+            }
 
         } icon: {
 
@@ -2108,6 +2141,10 @@ struct SettingsSheet: View {
         defer {
 
             if locationRequestID == requestID {
+
+                if !Task.isCancelled {
+                    PhoneVoice.play(PhoneVoice.line(cityError ?? displayCity))
+                }
 
                 resolving = false
 
@@ -2357,6 +2394,8 @@ struct SettingsSheet: View {
     private func discardSettings() {
 
         cancelLocationRequest()
+
+        discarding = true
 
         vm.discardChanges()
 

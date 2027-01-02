@@ -13,6 +13,9 @@ enum VoiceComposer {
     /// The clips for a sentence, or an empty list if some part was never recorded.
     static func clips(_ text: String) -> [String] {
         if text == "Apple Watch" { return ["x_apple_watch"] }
+        if letters(text) == letters("ذكّرني بعد ١٠ دقائق"), text.contains("١٠") {
+            return ["x_remind_me10"]
+        }
 
         // English names inside an Arabic sentence ("تطبيق Watch") are skipped.
         let words = split(text).filter { word in
