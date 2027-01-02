@@ -33,12 +33,18 @@ struct WidgetDay: Codable, Equatable {
     let day: String
 
     let prayers: [WidgetPrayer]
+    
+    // Official Hijri date from the prayer-times API, like "24 رجب 1448"
+    var hijri: String? = nil
 }
 
 /// Everything the widget needs: the coming days and their prayers.
 struct WidgetSnapshot: Codable, Equatable {
 
     let days: [WidgetDay]
+    
+    // Calendar chosen in the app's Settings: "hijri", "gregorian" or "system"
+    var calendarType: String? = nil
 }
 
 // MARK: - Shared Storage

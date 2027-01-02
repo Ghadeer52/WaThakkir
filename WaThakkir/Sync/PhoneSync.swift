@@ -225,9 +225,9 @@ final class PhoneSync: NSObject {
 
             return
         }
-        
+
         // Share the coming days with the home screen widget
-        writeWidget(settings.days)
+        await writeWidget(settings.days)
 
         // Schedule iPhone notifications
 
@@ -269,16 +269,24 @@ final class PhoneSync: NSObject {
             )
         }
     }
+
     // MARK: - Home Screen Widget
 
-    /// Shares the coming days with the widget: each prayer's time and whether it was prayed.
+    /// Shares the coming days with the widget: each prayer's time, whether it was prayed,
+    /// the official Hijri date, and the calendar chosen in Settings.
     private func writeWidget(
         _ days: [SyncDayTimes]
-    ) {
+    ) async {
 
         let prayerLog = PrayerLog()
 
-        let widgetDays = days.map { day in
+        let calendar = saudi
+
+        let currentCity = city
+
+        var widgetDays: [WidgetDay] = []
+
+        for day in days {
 
             let starts = [
                 day.fajrStart,
@@ -288,7 +296,9 @@ final class PhoneSync: NSObject {
                 day.ishaStart
             ]
 
-            let prayers = zip(Prayer.allCases, starts).map { prayer, start in
+            var prayers: [WidgetPrayer] = []
+
+            for (prayer, start) in zip(Prayer.allCases, starts) {
 
                 // Same id the app uses, so "confirmed" matches the prayer cards
                 let entry = PrayerEntry(
@@ -297,21 +307,55 @@ final class PhoneSync: NSObject {
                     time: start
                 )
 
-                return WidgetPrayer(
-                    index: prayer.rawValue,
-                    time: start,
-                    confirmed: prayerLog.contains(entry)
+                prayers.append(
+                    WidgetPrayer(
+                        index: prayer.rawValue,
+                        time: start,
+                        confirmed: prayerLog.contains(entry)
+                    )
                 )
             }
 
-            return WidgetDay(
-                day: WidgetShared.dayKey(day.fajrStart),
-                prayers: prayers
+            // Official Hijri date from the saved API response, like the app's header
+            var hijri: String? = nil
+
+            if let currentCity,
+               let response = try? await service.prayerTimes(
+                   for: calendar.startOfDay(for: day.fajrStart),
+                   city: currentCity
+               ) {
+
+                let date = response.hijriDate
+
+                hijri = "\(date.day) \(date.nameAr) \(date.year)"
+            }
+
+            widgetDays.append(
+                WidgetDay(
+                    day: WidgetShared.dayKey(day.fajrStart),
+                    prayers: prayers,
+                    hijri: hijri
+                )
             )
         }
 
-        WidgetShared.save(WidgetSnapshot(days: widgetDays))
+        // Calendar chosen in Settings, read the same way as the app
+        let saved = UserDefaults.standard.string(
+            forKey: SettingsKeys.calendarType
+        ) ?? ""
+
+        let calendarType = (
+            PrayerCalendarType(rawValue: saved) ?? .defaultType
+        ).rawValue
+
+        WidgetShared.save(
+            WidgetSnapshot(
+                days: widgetDays,
+                calendarType: calendarType
+            )
+        )
     }
+
     // MARK: - Prayer Confirmed on iPhone
 
     func prayedOnPhone(
