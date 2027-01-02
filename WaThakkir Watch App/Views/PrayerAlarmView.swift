@@ -10,8 +10,10 @@ struct PrayerAlarmView: View {
             // One VoiceOver element: "حان وقت، الفجر".
             VStack(spacing: 4) {
                 Text("حان وقت")
+                .speaks("حان وقت")
                     .font(.footnote)
                 Text(prayer.arabicName)
+                .speaks(prayer.arabicName)
                     .font(.title)
                     .foregroundStyle(Color.gold)
             }
@@ -26,5 +28,6 @@ struct PrayerAlarmView: View {
             )
         }
         .scrollsWhenTall()
+        .readsOnAppear { ["time_\(prayer.voiceKey)", "will_pray", "remind_later"] }
     }
 }

@@ -41,6 +41,16 @@ struct SessionView: View {
         .accessibilityHint("اضغط إذا خلصت صلاتك")
         .accessibilityAction { viewModel.tapSession(prayer) }
         .appTitle()
+        .readsOnAppear { spokenLines }
+    }
+
+    private var spokenLines: [String] {
+        let lines = ["follow_\(prayer.voiceKey)"]
+        let session = viewModel.session
+        guard session.showsRemaining(now: .now),
+              let left = session.remaining(now: .now) else { return lines }
+        let minutes = max(1, Int((left / 60).rounded(.up)))
+        return lines + ["word_remaining"] + VoiceLines.minutes(minutes)
     }
 
     /// Debug only (`PrayerViewModel.showDetectorDebug`): the model's last 5-second window.

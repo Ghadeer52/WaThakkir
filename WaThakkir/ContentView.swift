@@ -308,6 +308,11 @@ struct ContentView: View {
                             "Open Settings"
                         )
                     ) {
+                        PhoneVoice.play(PhoneVoice.line(t(
+                            "فتح الإعدادات",
+                            "Open Settings"
+                        )))
+
 
                         homeLocation.openSettings()
                     }
@@ -320,6 +325,11 @@ struct ContentView: View {
                             "Use My Location"
                         )
                     ) {
+                        PhoneVoice.play(PhoneVoice.line(t(
+                            "استخدام موقعي",
+                            "Use My Location"
+                        )))
+
 
                         homeLocation.useCurrentLocation()
                     }
@@ -331,6 +341,11 @@ struct ContentView: View {
                         "Choose a City Manually"
                     )
                 ) {
+                    PhoneVoice.play(PhoneVoice.line(t(
+                        "اختيار مدينة يدوياً",
+                        "Choose a City Manually"
+                    )))
+
 
                     homeLocation.openCityPicker()
                 }
@@ -338,6 +353,7 @@ struct ContentView: View {
             } message: {
 
                 Text(locationPromptMessage)
+                .speaks(locationPromptMessage)
             }
 
             // MARK: Load Saved City
@@ -448,6 +464,11 @@ struct ContentView: View {
                         "Yes, I Have"
                     )
                 ) {
+                    PhoneVoice.play(PhoneVoice.line(t(
+                        "نعم، صليتها",
+                        "Yes, I Have"
+                    )))
+
 
                     guard !tutorial.isActive else {
                         return
@@ -465,7 +486,12 @@ struct ContentView: View {
                         "Not Yet"
                     ),
                     role: .cancel
-                ) {}
+                ) {
+                    PhoneVoice.play(PhoneVoice.line(t(
+                        "لا، ليس بعد",
+                        "Not Yet"
+                    )))
+}
             }
 
             // MARK: Returning to App
@@ -549,6 +575,16 @@ struct ContentView: View {
                     }
                 }
             }
+        }
+        .onChange(of: askEntry?.id) { _, id in
+            guard id != nil, let entry = askEntry else { return }
+            PhoneVoice.play(["did_pray_\(PhoneVoice.key(entry.prayer))",
+                             "ios_yes_prayed", "ios_not_yet"])
+        }
+        .onChange(of: model.pendingRemoval?.id) { _, id in
+            guard id != nil, let entry = model.pendingRemoval else { return }
+            PhoneVoice.play(["unlog_\(PhoneVoice.key(entry.prayer))",
+                             "ios_cancel_log", "ios_undo"])
         }
         .environment(tutorial)
         .environment(tutorial.practice)
@@ -728,6 +764,8 @@ struct ContentView: View {
                     Button(
                         t("السابق", "Back")
                     ) {
+                        PhoneVoice.play(PhoneVoice.line(t("السابق", "Back")))
+
 
                         tutorial.previous()
                     }
@@ -736,6 +774,10 @@ struct ContentView: View {
                 }
 
                 Button {
+                    PhoneVoice.play(PhoneVoice.line(tutorial.isLastStep
+                        ? t("إنهاء", "Finish")
+                        : t("التالي", "Next")))
+
 
                     if tutorial.isLastStep {
 
@@ -771,6 +813,11 @@ struct ContentView: View {
                         "Skip Tutorial"
                     )
                 ) {
+                    PhoneVoice.play(PhoneVoice.line(t(
+                        "تخطي الشرح",
+                        "Skip Tutorial"
+                    )))
+
 
                     tutorial.skip()
 
@@ -1067,6 +1114,9 @@ struct ContentView: View {
                                     prayer.name
                                 )
                             )
+                            .speaks(language.prayerName(
+                                    prayer.name
+                                ))
                             .font(
                                 language.isEnglish
                                     ? .system(
@@ -1161,6 +1211,11 @@ struct ContentView: View {
                         // MARK: Select City
 
                         Button {
+                            PhoneVoice.play(PhoneVoice.line(t(
+                                    "تحديد المدينة",
+                                    "Choose City"
+                                )))
+
 
                             homeLocation.presentLocationOptions()
 
@@ -1192,6 +1247,9 @@ struct ContentView: View {
                                     ? "Unable to load today's prayer times."
                                     : error
                             )
+                            .speaks(language.isEnglish
+                                    ? "Unable to load today's prayer times."
+                                    : error)
                             .font(.callout)
                             .foregroundStyle(
                                 .white.opacity(0.8)
@@ -1204,6 +1262,11 @@ struct ContentView: View {
                                     "Try Again"
                                 )
                             ) {
+                                PhoneVoice.play(PhoneVoice.line(t(
+                                    "إعادة المحاولة",
+                                    "Try Again"
+                                )))
+
 
                                 model.refresh()
                             }
@@ -1241,6 +1304,10 @@ struct ContentView: View {
                         "Yesterday's prayer times are unavailable."
                     )
                 )
+                .speaks(t(
+                        "مواقيت أمس غير متاحة",
+                        "Yesterday's prayer times are unavailable."
+                    ))
                 .foregroundStyle(
                     .white.opacity(0.85)
                 )
@@ -1252,6 +1319,11 @@ struct ContentView: View {
                         "Try Again"
                     )
                 ) {
+                    PhoneVoice.play(PhoneVoice.line(t(
+                        "إعادة المحاولة",
+                        "Try Again"
+                    )))
+
 
                     model.refresh()
                 }
@@ -1263,6 +1335,11 @@ struct ContentView: View {
                     "Return to Today"
                 )
             ) {
+                PhoneVoice.play(PhoneVoice.line(t(
+                    "العودة إلى اليوم",
+                    "Return to Today"
+                )))
+
 
                 model.tab = .today
             }

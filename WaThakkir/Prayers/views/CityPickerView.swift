@@ -191,7 +191,11 @@ struct CityPickerView: View {
                                     dismiss()
                                 }
 
-                            } label: {
+                            .onAppear { PhoneVoice.play(PhoneVoice.line(CityDisplay.regionName(
+                                            region,
+                                            english: language.isEnglish
+                                        ))) }
+} label: {
 
                                 HStack {
 
@@ -285,6 +289,10 @@ struct CityPickerView: View {
                             ),
                             systemImage: "map"
                         )
+                        .speaks(t(
+                                "تعذر تحميل المدن",
+                                "Unable to Load Cities"
+                            ))
 
                     } description: {
 
@@ -294,6 +302,10 @@ struct CityPickerView: View {
                                 "Please check the city database."
                             )
                         )
+                        .speaks(t(
+                                "يرجى التحقق من ملف المدن",
+                                "Please check the city database."
+                            ))
                     }
 
                 } else if !query.isEmpty &&
@@ -308,6 +320,10 @@ struct CityPickerView: View {
                             ),
                             systemImage: "magnifyingglass"
                         )
+                        .speaks(t(
+                                "لا توجد نتائج",
+                                "No Results"
+                            ))
 
                     } description: {
 
@@ -317,6 +333,10 @@ struct CityPickerView: View {
                                 "Try searching for another city."
                             )
                         )
+                        .speaks(t(
+                                "جرّب البحث باسم مدينة أخرى",
+                                "Try searching for another city."
+                            ))
                     }
                 }
             }
@@ -330,6 +350,8 @@ struct CityPickerView: View {
                 ) {
 
                     Button {
+                        PhoneVoice.play(PhoneVoice.line("إغلاق"))
+
 
                         dismiss()
 
@@ -360,6 +382,14 @@ struct CityPickerView: View {
     ) -> some View {
 
         Button {
+            PhoneVoice.play(PhoneVoice.line(CityDisplay.cityName(
+                            place.city,
+                            english: language.isEnglish
+                        )) + PhoneVoice.line(CityDisplay.detail(
+                                place,
+                                english: language.isEnglish
+                            )))
+
 
             onSelect(place.city)
 
@@ -425,6 +455,7 @@ struct CityPickerView: View {
     ) -> some View {
 
         Text(verbatim: title)
+        .speaks(title)
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(gold)
             .textCase(nil)
@@ -902,6 +933,10 @@ private struct RegionCitiesView: View {
                         ),
                         systemImage: "magnifyingglass"
                     )
+                    .speaks(t(
+                            "لا توجد نتائج",
+                            "No Results"
+                        ))
 
                 } description: {
 
@@ -911,6 +946,10 @@ private struct RegionCitiesView: View {
                             "Try searching for another name."
                         )
                     )
+                    .speaks(t(
+                            "جرّب البحث باسم آخر",
+                            "Try searching for another name."
+                        ))
                 }
             }
         }
@@ -925,6 +964,14 @@ private struct RegionCitiesView: View {
     ) -> some View {
 
         Button {
+            PhoneVoice.play(PhoneVoice.line(CityDisplay.cityName(
+                            place.city,
+                            english: language.isEnglish
+                        )) + PhoneVoice.line(CityDisplay.detail(
+                                place,
+                                english: language.isEnglish
+                            )))
+
 
             onSelect(place.city)
 
@@ -990,6 +1037,7 @@ private struct RegionCitiesView: View {
     ) -> some View {
 
         Text(verbatim: title)
+        .speaks(title)
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(gold)
             .textCase(nil)

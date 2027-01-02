@@ -79,6 +79,8 @@ struct SyncSettings: Codable, Equatable {
  
     /// The coming days, up to 30.
     var days: [SyncDayTimes]
+    /// Voice-over chosen on the iPhone.
+    var voice: Bool? = nil
 }
  
 // MARK: - Sending

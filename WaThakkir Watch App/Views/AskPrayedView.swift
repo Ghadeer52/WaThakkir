@@ -16,10 +16,12 @@ struct AskPrayedView: View {
         VStack(spacing: 4) {
             if let hint {
                 Text(hint)
+                .speaks(hint)
                     .font(.footnote)
                     .multilineTextAlignment(.center)
             }
             Text("صليت \(prayer.arabicName)؟")
+            .speaks("صليت \(prayer.arabicName)؟")
                 .font(.title3)
                 .foregroundStyle(Color.gold)
                 .multilineTextAlignment(.center)
@@ -33,6 +35,17 @@ struct AskPrayedView: View {
             )
         }
         .scrollsWhenTall()
+        .readsOnAppear { spokenLines }
+    }
+
+    private var spokenLines: [String] {
+        var lines: [String] = []
+        switch question {
+        case .detected: lines.append("noticed_prayed")
+        case .reason(.duringSession): lines.append("not_noticed_yet")
+        case .reason: break
+        }
+        return lines + ["did_pray_\(prayer.voiceKey)", "yes", "no"]
     }
 
     private var hint: String? {

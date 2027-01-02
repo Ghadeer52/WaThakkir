@@ -750,6 +750,8 @@ struct PrayerPage: View {
                             spokenCountdown:
                                 model.spokenCountdown(entry),
 
+                            voiceLines: model.voiceLines(entry),
+
                             tutorialTargetsEnabled:
                                 tutorialEnabled(
                                     for: entry,

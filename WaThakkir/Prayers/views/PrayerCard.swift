@@ -16,6 +16,7 @@ struct PrayerCard: View {
 
     var spokenTime: String? = nil
     var spokenCountdown: String? = nil
+    var voiceLines: [String] = []
 
     // MARK: - Tutorial
 
@@ -138,6 +139,10 @@ struct PrayerCard: View {
             return
         }
 
+        if state == .unconfirmed {
+            PhoneVoice.play(Array(voiceLines.prefix(1)) + ["ios_logged"])
+        }
+
         action()
     }
 
@@ -214,6 +219,14 @@ struct PrayerCard: View {
                 )
             )
         )
+
+        // Tapping the card reads it. The status button still records the prayer.
+        .contentShape(shape)
+        .onTapGesture {
+            if tutorialPreviewConfirmed == nil {
+                PhoneVoice.play(voiceLines)
+            }
+        }
 
         // MARK: Tutorial Visibility
 

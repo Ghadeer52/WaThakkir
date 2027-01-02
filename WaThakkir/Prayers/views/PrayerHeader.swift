@@ -181,6 +181,7 @@ struct PrayerHeader: View {
                     // MARK: Permanent Arabic App Title
 
                     Text(verbatim: "وَذَكِّرۡ")
+                    .speaks("وَذَكِّرۡ")
                         .font(Self.titleFont)
                         .fixedSize()
                         .frame(height: 46)
@@ -221,6 +222,7 @@ struct PrayerHeader: View {
                 // MARK: Calendar Date
 
                 Text(verbatim: displayDate)
+                .speaks(displayDate)
                     .font(
                         language.isEnglish
                         ? .system(size: 14)
@@ -269,6 +271,7 @@ struct PrayerHeader: View {
                 // Section Title
 
                 Text(verbatim: sectionTitle)
+                .speaks(sectionTitle)
                     .font(
                         language.isEnglish
                         ? .system(
@@ -331,7 +334,13 @@ struct PrayerHeader: View {
 
         if let onSettings {
 
-            Button(action: onSettings) {
+            Button(action: {
+                PhoneVoice.play(PhoneVoice.line("الإعدادات") + PhoneVoice.line(language.text(
+                        "الإعدادات",
+                        "Settings"
+                    )))
+onSettings()
+}) {
 
                 settingsIcon
             }
@@ -384,6 +393,8 @@ struct PrayerHeader: View {
         // Language Selection
 
         Button {
+            PhoneVoice.play(PhoneVoice.line(language.switchTitle))
+
 
             language.toggle()
 
@@ -400,6 +411,11 @@ struct PrayerHeader: View {
         // Interactive Timeline
 
         Button {
+            PhoneVoice.play(PhoneVoice.line(language.text(
+                    "عرض اليوم",
+                    "Play Through Today"
+                )))
+
 
             model.openTimeline()
 
@@ -417,6 +433,11 @@ struct PrayerHeader: View {
         // Return to Device Time
 
         Button {
+            PhoneVoice.play(PhoneVoice.line(language.text(
+                    "وقت الجهاز",
+                    "Device Time"
+                )))
+
 
             model.simulate()
 
@@ -436,6 +457,11 @@ struct PrayerHeader: View {
         Menu {
 
             Button {
+                PhoneVoice.play(PhoneVoice.line(language.text(
+                        "قبل الفجر",
+                        "Before Fajr"
+                    )))
+
 
                 model.simulate(4, 58)
 
@@ -450,6 +476,11 @@ struct PrayerHeader: View {
             }
 
             Button {
+                PhoneVoice.play(PhoneVoice.line(language.text(
+                        "قبل الظهر",
+                        "Before Dhuhr"
+                    )))
+
 
                 model.simulate(11, 30)
 
@@ -464,6 +495,11 @@ struct PrayerHeader: View {
             }
 
             Button {
+                PhoneVoice.play(PhoneVoice.line(language.text(
+                        "قبل العصر",
+                        "Before Asr"
+                    )))
+
 
                 model.simulate(13, 36)
 
@@ -478,6 +514,11 @@ struct PrayerHeader: View {
             }
 
             Button {
+                PhoneVoice.play(PhoneVoice.line(language.text(
+                        "قبل المغرب",
+                        "Before Maghrib"
+                    )))
+
 
                 model.simulate(17, 2)
 
@@ -492,6 +533,11 @@ struct PrayerHeader: View {
             }
 
             Button {
+                PhoneVoice.play(PhoneVoice.line(language.text(
+                        "قبل العشاء",
+                        "Before Isha"
+                    )))
+
 
                 model.simulate(18, 31)
 
@@ -506,6 +552,11 @@ struct PrayerHeader: View {
             }
 
             Button {
+                PhoneVoice.play(PhoneVoice.line(language.text(
+                        "بعد العشاء",
+                        "After Isha"
+                    )))
+
 
                 model.simulate(21, 0)
 
@@ -535,6 +586,11 @@ struct PrayerHeader: View {
         // Transition Testing
 
         Button {
+            PhoneVoice.play(PhoneVoice.line(language.text(
+                    "الانتقال إلى العصر",
+                    "Transition to Asr"
+                )))
+
 
             model.simulate(
                 14, 30,
@@ -555,6 +611,11 @@ struct PrayerHeader: View {
         // Midnight Testing
 
         Button {
+            PhoneVoice.play(PhoneVoice.line(language.text(
+                    "منتصف الليل",
+                    "Midnight"
+                )))
+
 
             model.simulate(
                 23, 57,
@@ -590,6 +651,10 @@ struct PrayerHeader: View {
                         "Demo Mode"
                     )
                 )
+                .speaks(language.text(
+                        "عرض تجريبي",
+                        "Demo Mode"
+                    ))
                 .font(.caption)
                 .opacity(0.9)
 
@@ -598,6 +663,9 @@ struct PrayerHeader: View {
                         model.previewTime
                     )
                 )
+                .speaks(language.prayerTime(
+                        model.previewTime
+                    ))
                 .font(.headline.monospacedDigit())
                 .foregroundStyle(gold)
                 .accessibilityIdentifier("demo.time")

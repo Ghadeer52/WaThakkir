@@ -696,7 +696,8 @@ final class PhoneSync: NSObject {
             return SyncSettings(
                 isSetUp: false,
                 reminderMinutes: interval,
-                days: []
+                days: [],
+                voice: UserDefaults.standard.bool(forKey: "voiceOverEnabled")
             )
         }
 
@@ -772,7 +773,8 @@ final class PhoneSync: NSObject {
         return SyncSettings(
             isSetUp: !days.isEmpty,
             reminderMinutes: interval,
-            days: days
+            days: days,
+            voice: UserDefaults.standard.bool(forKey: "voiceOverEnabled")
         )
     }
 
