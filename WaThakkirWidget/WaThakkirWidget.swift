@@ -43,6 +43,18 @@ enum PrayerRules {
         formatter.dateFormat = "h:mm a"
         return formatter.string(from: date)
     }
+
+    // A number in Arabic digits, like 3 -> ٣
+    static func digits(_ number: Int) -> String {
+        let numerals: [Character] = Array("٠١٢٣٤٥٦٧٨٩")
+        var result: String = ""
+        for character in String(number) {
+            if let value = character.wholeNumberValue {
+                result.append(numerals[value])
+            }
+        }
+        return result
+    }
 }
 
 // MARK: - Colors
@@ -694,6 +706,125 @@ struct PrayerRow: View {
     }
 }
 
+// MARK: - Lock Screen: Rectangle
+
+struct RectangularPrayerView: View {
+
+    let entry: PrayerWidgetEntry
+
+    var body: some View {
+        if entry.today.isEmpty {
+            Text("افتح وذكر لتحديث المواقيت")
+                .font(.headline)
+                .lineLimit(2)
+                .minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        } else if let prayer = entry.headline {
+            VStack(alignment: .leading, spacing: 0) {
+                // Prayer name and its time
+                HStack(spacing: 6) {
+                    Text(PrayerRules.name(prayer.index))
+                        .font(.headline.bold())
+
+                    Text(PrayerRules.timeText(prayer.time))
+                        .font(.subheadline)
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+
+                countdown(prayer)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+        } else {
+            Text("انتهت صلوات اليوم")
+                .font(.headline)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    // Second line: "باقي" and a big live countdown, or the prayer-time message
+    @ViewBuilder
+    private func countdown(_ prayer: WidgetPrayer) -> some View {
+        if entry.active != nil {
+            Text("حان وقت الصلاة")
+                .font(.headline)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        } else if prayer.time > entry.date {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                // Short on screen, full sentence for VoiceOver
+                Text("باقي")
+                    .font(.subheadline)
+                    .accessibilityLabel("باقي على الأذان")
+
+                Text(timerInterval: entry.date...prayer.time, countsDown: true)
+                    .font(.system(size: 28, weight: .bold))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    // Digits read left to right, next to the word "باقي"
+                    .multilineTextAlignment(.trailing)
+                    .environment(\.layoutDirection, .leftToRight)
+            }
+        }
+    }
+}
+
+// MARK: - Lock Screen: Circle
+
+struct CircularPrayerView: View {
+
+    let entry: PrayerWidgetEntry
+
+    // Prayers confirmed today
+    private var done: Int {
+        entry.today.filter { $0.confirmed }.count
+    }
+
+    // Prayers in a day (5)
+    private var total: Int {
+        entry.today.count
+    }
+
+    var body: some View {
+        if entry.today.isEmpty {
+            Image(systemName: "moon.stars")
+                .font(.title2)
+                .accessibilityLabel("افتح وذكر لتحديث المواقيت")
+        } else {
+            Gauge(value: Double(done), in: 0...Double(total)) {
+                Text("صلوات اليوم")
+            } currentValueLabel: {
+                VStack(spacing: 0) {
+                    Text(PrayerRules.digits(done))
+                        .font(.title3.bold())
+
+                    Text(outOf)
+                        .font(.caption2)
+                }
+            }
+            .gaugeStyle(.accessoryCircularCapacity)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(spoken)
+        }
+    }
+
+    // "من ٥"
+    private var outOf: String {
+        let word: String = "من "
+        return word + PrayerRules.digits(total)
+    }
+
+    // VoiceOver: "سجّلت ٣ من ٥ صلوات اليوم"
+    private var spoken: String {
+        let first: String = "سجّلت "
+        let middle: String = " من "
+        let last: String = " صلوات اليوم"
+        return first + PrayerRules.digits(done) + middle + PrayerRules.digits(total) + last
+    }
+}
+
 // MARK: - Widget
 
 struct WaThakkirWidgetEntryView: View {
@@ -707,6 +838,9 @@ struct WaThakkirWidgetEntryView: View {
         content
             .environment(\.layoutDirection, .rightToLeft)
             .environment(\.locale, Locale(identifier: "ar_SA"))
+            .containerBackground(for: .widget) {
+                background
+            }
     }
 
     @ViewBuilder
@@ -716,8 +850,27 @@ struct WaThakkirWidgetEntryView: View {
             MediumPrayerView(entry: entry)
         case .systemLarge:
             LargePrayerView(entry: entry)
+        case .accessoryRectangular:
+            RectangularPrayerView(entry: entry)
+        case .accessoryCircular:
+            CircularPrayerView(entry: entry)
         default:
             SmallPrayerView(entry: entry)
+        }
+    }
+
+    // Gold gradient on the home screen; clear on the lock screen
+    @ViewBuilder
+    private var background: some View {
+        switch family {
+        case .accessoryRectangular, .accessoryCircular:
+            Color.clear
+        default:
+            LinearGradient(
+                colors: [WidgetColors.top, WidgetColors.bottom],
+                startPoint: .top,
+                endPoint: .bottom
+            )
         }
     }
 }
@@ -729,17 +882,16 @@ struct WaThakkirWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: Provider()) { entry in
             WaThakkirWidgetEntryView(entry: entry)
-                .containerBackground(for: .widget) {
-                    LinearGradient(
-                        colors: [WidgetColors.top, WidgetColors.bottom],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                }
         }
         .configurationDisplayName("مواقيت الصلاة")
         .description("الصلاة القادمة وحالة صلوات اليوم")
-        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+        .supportedFamilies([
+            .systemSmall,
+            .systemMedium,
+            .systemLarge,
+            .accessoryRectangular,
+            .accessoryCircular
+        ])
     }
 }
 
@@ -780,6 +932,18 @@ extension PrayerWidgetEntry {
 }
 
 #Preview("Large", as: .systemLarge) {
+    WaThakkirWidget()
+} timeline: {
+    PrayerWidgetEntry.sample
+}
+
+#Preview("Lock Rectangle", as: .accessoryRectangular) {
+    WaThakkirWidget()
+} timeline: {
+    PrayerWidgetEntry.sample
+}
+
+#Preview("Lock Circle", as: .accessoryCircular) {
     WaThakkirWidget()
 } timeline: {
     PrayerWidgetEntry.sample
