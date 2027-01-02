@@ -123,16 +123,39 @@ struct SessionTests {
         var flow = asr()
         let effects = flow.handle(.tappedStart(at(2)))
         #expect(effects.contains(.startSession))
-        #expect(flow.nextAskTime == at(17))
+        #expect(flow.nextAskTime == at(32))   // half the hour, not his reminder interval
     }
 
-    @Test func sessionAsksEveryIntervalUntilYes() {
+    /// Changed: a session used to ask every interval. Now once, halfway, if nothing was detected.
+    @Test func sessionAsksOnceHalfway() {
         var flow = asr()
         flow.handle(.tappedStart(at(2)))
-        flow.handle(.askTime(at(17)))
-        flow.handle(.answer(yes: false, at(17)))
-        #expect(flow.nextAskTime == at(32))
+        #expect(flow.handle(.askTime(at(32))) == [.ask(.duringSession)])
+        flow.handle(.answer(yes: false, at(33)))
+        #expect(flow.inSession)
+        #expect(flow.nextAskTime == nil)
+    }
 
+    @Test func halfwayQuestionWithNoAnswerGoesAwayQuietly() {
+        var flow = asr()
+        flow.handle(.tappedStart(at(2)))
+        flow.handle(.askTime(at(32)))
+        #expect(flow.handle(.askTime(at(47))).isEmpty)
+        #expect(flow.inSession)
+        #expect(flow.nextAskTime == nil)
+    }
+
+    @Test func detectedPrayerCancelsTheHalfwayQuestion() {
+        var flow = asr()
+        flow.handle(.tappedStart(at(2)))
+        flow.handle(.liveEndDetected(at(30)))
+        #expect(flow.nextAskTime == nil)
+        #expect(flow.handle(.askTime(at(32))).isEmpty)
+    }
+
+    @Test func yesHalfwaySavesAndStops() {
+        var flow = asr()
+        flow.handle(.tappedStart(at(2)))
         flow.handle(.askTime(at(32)))
         let saved = flow.handle(.answer(yes: true, at(33)))
         #expect(saved.contains(.stopSession))
@@ -237,6 +260,34 @@ struct CorrectionTests {
         let effects = flow.handle(.savedOnPhone(at(150)))
         #expect(flow.phase == .completed(at: at(150), source: .fromPhone))
         #expect(!effects.contains { if case .save = $0 { true } else { false } })
+    }
+
+    @Test func lateYesAfterNotConfirmedCounts() {
+        var flow = asr()
+        flow.handle(.windowEnded(end))
+        let effects = flow.handle(.answer(yes: true, at(140)))
+        #expect(effects.contains(.save(.completed(at: at(140), source: .confirmedByUser))))
+    }
+
+    @Test func removedOnPhoneRemindsAgain() {
+        var flow = asr()
+        flow.handle(.savedOnPhone(at(40)))
+        #expect(flow.handle(.removedOnPhone(at(45))) == [.scheduleAsk(at(60), .reminder)])
+        #expect(flow.phase == .due(nextAsk: at(60), reason: .reminder))
+    }
+
+    @Test func removedOnPhoneAfterTheTimeIsNotConfirmed() {
+        var flow = asr()
+        flow.handle(.savedOnPhone(at(40)))
+        flow.handle(.removedOnPhone(at(150)))
+        #expect(flow.phase == .notConfirmed)
+    }
+
+    @Test func savedOnPhoneDuringSessionStopsIt() {
+        var flow = asr()
+        flow.handle(.tappedStart(at(2)))
+        #expect(flow.handle(.savedOnPhone(at(10))).contains(.stopSession))
+        #expect(flow.nextAskTime == nil)
     }
 
     @Test func firstDoneStays() {

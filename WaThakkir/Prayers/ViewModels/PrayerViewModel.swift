@@ -564,6 +564,11 @@ final class PrayerViewModel {
 
         log.remove(entry)
 
+        if !isDemo {
+
+            PhoneSync.shared.removedOnPhone(entry)
+        }
+
         pendingRemoval = nil
     }
 

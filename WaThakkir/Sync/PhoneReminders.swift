@@ -21,6 +21,27 @@ enum PhoneReminders {
 
     nonisolated static let yesAction = "PHONE_YES"
 
+    private static let startCategory = "PHONE_START"
+
+    /// The adhan, played when the prayer time starts (Sync/adhan.caf).
+    /// To replace it, keep the name and stay under 30 seconds, or iOS plays
+    /// the default sound: afconvert adhan.mp3 adhan.caf -d ima4 -f caff
+    private static let adhanFile = "adhan.caf"
+
+    private static var adhanSound: UNNotificationSound {
+
+        guard Bundle.main.url(
+            forResource: adhanFile,
+            withExtension: nil
+        ) != nil else {
+            return .default
+        }
+
+        return UNNotificationSound(
+            named: UNNotificationSoundName(adhanFile)
+        )
+    }
+
     private static let prefix = "phone-"
 
     private static let maxPending = 60
@@ -87,8 +108,29 @@ enum PhoneReminders {
             options: []
         )
 
+        // Pressing either one closes the notification and stops the adhan.
+        // The "did you pray?" reminders still come after his interval.
+
+        let start = UNNotificationCategory(
+            identifier: startCategory,
+            actions: [
+                UNNotificationAction(
+                    identifier: "PHONE_WILL_PRAY",
+                    title: String(localized: "بصلي"),
+                    options: []
+                ),
+                UNNotificationAction(
+                    identifier: "PHONE_LATER",
+                    title: String(localized: "ذكرني لاحقاً"),
+                    options: []
+                )
+            ],
+            intentIdentifiers: [],
+            options: []
+        )
+
         UNUserNotificationCenter.current()
-            .setNotificationCategories([category])
+            .setNotificationCategories([category, start])
     }
 
     // MARK: - Prayer Identifier
@@ -490,15 +532,19 @@ enum PhoneReminders {
             content.title =
                 String(localized: "حان الآن وقت صلاة \(reminder.prayer.name)")
 
+            content.sound = adhanSound
+
+            content.categoryIdentifier = startCategory
+
         case .reminder:
 
             content.title =
                 String(localized: "صليت \(reminder.prayer.name)؟")
+
+            content.sound = .default
+
+            content.categoryIdentifier = askCategory
         }
-
-        content.sound = .default
-
-        content.categoryIdentifier = askCategory
 
         content.threadIdentifier =
             reminder.prayerKey
@@ -515,48 +561,45 @@ enum PhoneReminders {
 
     // MARK: - Cancel Prayer Notifications
 
+    /// Finishes only when the reminders are really gone, so a background
+    /// launch can wait for it before iOS suspends the app.
     static func cancel(
         _ key: String
-    ) {
+    ) async {
 
         let start = "\(prefix)\(key)-"
 
+        let center = UNUserNotificationCenter.current()
+
         // Remove pending notifications
 
-        UNUserNotificationCenter.current()
-            .getPendingNotificationRequests { requests in
+        let pending = await center
+            .pendingNotificationRequests()
+            .map(\.identifier)
+            .filter {
 
-                let identifiers = requests
-                    .map(\.identifier)
-                    .filter {
-
-                        $0.hasPrefix(start)
-                    }
-
-                UNUserNotificationCenter.current()
-                    .removePendingNotificationRequests(
-                        withIdentifiers: identifiers
-                    )
+                $0.hasPrefix(start)
             }
+
+        center.removePendingNotificationRequests(
+            withIdentifiers: pending
+        )
 
         // Remove delivered notifications
 
-        UNUserNotificationCenter.current()
-            .getDeliveredNotifications { notifications in
+        let delivered = await center
+            .deliveredNotifications()
+            .map(\.request.identifier)
+            .filter {
 
-                let identifiers = notifications
-                    .map(\.request.identifier)
-                    .filter {
-
-                        $0.hasPrefix(start)
-                    }
-
-                UNUserNotificationCenter.current()
-                    .removeDeliveredNotifications(
-                        withIdentifiers: identifiers
-                    )
+                $0.hasPrefix(start)
             }
+
+        center.removeDeliveredNotifications(
+            withIdentifiers: delivered
+        )
     }
+
     // MARK: - Prayer Windows
 
     private static func windows(
